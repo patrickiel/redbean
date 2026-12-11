@@ -2803,6 +2803,6 @@ void adsp21062_device::sharcop_idle()
 
 void adsp21062_device::sharcop_unimplemented()
 {
-	throw emu_fatalerror("%s: Unimplemented opcode %012X at %08X: %s",
-			tag(), m_core->opcode, m_core->pc, disassemble_one(m_core->pc, m_core->opcode));
+	throw emu_fatalerror("%s: Unimplemented opcode %012llX at %08X: %s",
+			tag(), (unsigned long long)m_core->opcode, m_core->pc, disassemble_one(m_core->pc, m_core->opcode));
 }
