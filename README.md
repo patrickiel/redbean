@@ -4,18 +4,20 @@ An audio plugin (VST3, Audio Unit on macOS, and standalone app) that runs the or
 
 You supply the firmware: the PODxt update file as Line 6 distributes it (see [Getting the firmware](#getting-the-firmware)). The plugin contains none.
 
-This is a proof of concept, version 0.0.1. Only firmware 3.01 is known to run.
-
 <p>
   <img src="ui/preview.png" alt="The PODxt face" width="70%">
 </p>
 
 ## What it needs
 
-- **Linux**, **Windows** or **macOS**, built from source (see [Building](#building)).
-- A host that loads VST3 plugins or, on macOS, Audio Units, or the standalone app.
+- **Windows** 10 or 11, 64-bit. Nothing else has to be installed.
+- **macOS** 10.15 or later, on Apple Silicon or Intel.
+- **Linux** on x86-64 with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36 or anything newer.
+- A host that loads VST3 plugins or, on macOS, Audio Units (Logic, GarageBand), or the standalone app.
 
-The unit's face is drawn by the system's web view: WebView2 on Windows, WebKitGTK on Linux (`libwebkit2gtk-4.1`).
+The unit's face is drawn by the system's web view: WebView2 on Windows (part of Windows 11, and on nearly every Windows 10), WebKitGTK on Linux (`libwebkit2gtk-4.1`).
+
+Builds for all three systems come from the repository's GitHub Actions; you can also build it yourself (see [Building](#building)).
 
 ## Getting the firmware
 
@@ -34,7 +36,17 @@ Use this file as it is: don't unpack or rename it. Use firmware 3.01 only; older
    - Windows: `C:\Program Files\Common Files\VST3`
    - macOS: `~/Library/Audio/Plug-Ins/VST3`
 
-   For hosts that load Audio Units, copy `Redbean.component` to `~/Library/Audio/Plug-Ins/Components` instead. Or run the standalone `Redbean` app.
+   For Logic, GarageBand and other hosts that load Audio Units, copy `Redbean.component` to `~/Library/Audio/Plug-Ins/Components` instead. They find it the next time they start.
+
+   Or run the standalone `Redbean` app.
+
+   macOS blocks downloads that are not signed with a paid Apple developer certificate, and Redbean is not. Allow it once in the Terminal, after copying it:
+
+   ```
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Redbean.vst3
+   ```
+
+   For the Audio Unit and the app, the same with the path to `Redbean.component` or `Redbean.app`.
 2. **Add your firmware.** Click the unit's display, or drop the file on the plugin's window.
    - It takes `PODxt_3_01.xtf`, the update file you download from Line 6 (see [Getting the firmware](#getting-the-firmware)), or the 1 MB flash image unpacked from it.
    - You only do this once. The plugin unpacks the flash image and keeps it in its app data folder, where every instance finds it again:
@@ -63,7 +75,7 @@ A project saves the knobs and the *Knobs follow presets* setting. It never conta
 
 ## Building
 
-Requirements: CMake ≥ 3.22, a C++17 compiler, and on Linux the WebKitGTK 4.1 and GTK 3 development packages.
+Requirements: CMake ≥ 3.22, a C++20 compiler (GCC 11, Clang 14, Xcode 15 or Visual Studio 2022), on Linux the WebKitGTK 4.1 and GTK 3 development packages, and on Windows the WebView2 SDK (NuGet package `Microsoft.Web.WebView2`).
 
 ```
 git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE third_party/JUCE8
@@ -72,7 +84,9 @@ cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release
 cmake --build plugin/build --target Redbean_All -j8
 ```
 
-The results are in `plugin/build/Redbean_artefacts/Release/`: the VST3 and the standalone app, and on macOS the Audio Unit as well.
+The results are in `plugin/build/Redbean_artefacts/Release/`: the VST3 and the standalone app, and on macOS the Audio Unit as well. On macOS, add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` to the first `cmake` for one binary that runs on Apple Silicon and Intel.
+
+`.github/workflows/build.yml` builds all three systems on every push and checks that the binaries need no more than [What it needs](#what-it-needs) says; on macOS it also runs `auval` on the Audio Unit. A tag `vX.Y.Z` runs `release.yml`, which builds the same and creates a draft release from the matching section of `CHANGELOG.md`.
 
 After changing the face, rebuild `ui/index.html` from `ui/index.src.html` and `ui/desk.src.html` with `tools/build_ui.py`. Open `ui/index.html?demo` in a browser to preview it with a stand-in for the firmware.
 
