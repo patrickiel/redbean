@@ -1,0 +1,28 @@
+# builds
+build*/
+plugin/build*/
+sim/build*/
+*.o
+*.log
+*.err
+third_party/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# editor / os
+.vscode/settings.json
+.idea/
+.DS_Store
+
+# Line 6 material and what is derived from it: local only (tools/setup_firmware.py makes the derived files)
+firmware/*.xtf
+firmware/extracted/
+re/host8051.bin
+re/host8051.asm
+re/NOTES.private.md
+manuals/
+images/
+tools/l6mod.py

@@ -1,0 +1,94 @@
+# Redbean
+
+An audio plugin (VST3, Audio Unit on macOS, and standalone app) that runs the original firmware of the Line 6 PODxt guitar amp modeler: the 8051 host that drives the front panel, LCD and MIDI, and the Analog Devices SHARC DSP that makes the sound. It doesn't model the sound; it runs the unit's own program, so the sound is the unit's.
+
+You supply the firmware: the PODxt update file as Line 6 distributed it. The plugin contains none.
+
+This is a proof of concept, version 0.0.1. Only firmware 3.01 is known to run.
+
+<p>
+  <img src="ui/preview.png" alt="The PODxt face" width="70%">
+</p>
+
+## What it needs
+
+- **Linux**, **Windows** or **macOS**, built from source (see [Building](#building)).
+- A host that loads VST3 plugins or, on macOS, Audio Units, or the standalone app.
+
+The unit's face is drawn by the system's web view: WebView2 on Windows, WebKitGTK on Linux (`libwebkit2gtk-4.1`).
+
+## Using it
+
+1. **Install.** Copy `Redbean.vst3` to your VST3 folder:
+   - Linux: `~/.vst3`
+   - Windows: `C:\Program Files\Common Files\VST3`
+   - macOS: `~/Library/Audio/Plug-Ins/VST3`
+
+   For hosts that load Audio Units, copy `Redbean.component` to `~/Library/Audio/Plug-Ins/Components` instead. Or run the standalone `Redbean` app.
+2. **Add your firmware.** Click the unit's display, or drop the file on the plugin's window.
+   - It takes `PODxt_3_01.xtf`, the update file Line 6's updater (Line 6 Monkey) downloads, or the 1 MB flash image unpacked from it.
+   - You only do this once. The plugin unpacks the flash image and keeps it in its app data folder, where every instance finds it again:
+     - Linux: `~/.config/Redbean/flash.bin`
+     - Windows: `%APPDATA%\Redbean\flash.bin`
+     - macOS: `~/Library/Redbean/flash.bin`
+   - Until a firmware is installed, a simple stand-in amp plays.
+3. **Play.** Everything works as on the unit:
+   - The amp knobs (Drive, Bass, Middle, Treble, Presence, Channel Volume, Reverb, Output): drag up and down, Shift for fine control, double-click for the middle position. The mouse wheel and the arrow keys work too.
+   - The encoders (amp models, effects, effect tweak, the select knob), the buttons and the soft keys under the display do what they do on the hardware: the firmware reads them and answers on its LCD.
+   - **Knobs follow presets** (top bar): when on, the knobs turn to the settings of each preset and amp model the unit loads, as on the real unit. When off, they stay where you put them.
+   - The amp knobs are host parameters, so they can be automated. They reach the firmware as the MIDI controllers the unit answers to.
+   - MIDI from the host goes to the unit's MIDI in: program changes and controllers work as described in the PODxt manual.
+   - The guitar input is mono: a stereo input is summed. The output is stereo.
+
+Presets you save on the unit are kept. The plugin writes the unit's flash back to `flash.bin` a moment after the firmware has finished writing, so they are there in every project and every new instance.
+
+A project saves the knobs and the *Knobs follow presets* setting. It never contains the firmware.
+
+## Limits
+
+- One instance runs two emulated processors in real time, a large share of one CPU core.
+- The unit runs at its own rate, 39062.5 Hz; the plugin resamples to and from the host's rate. Latency is about 2 ms at 48 kHz, reported to the host.
+- Only firmware 3.01 is known to run. Model packs (FX Junkie, Metal Shop, Bass Expansion and others) are not supported.
+- The USB audio and the FBV foot controller are not emulated.
+
+## Building
+
+Requirements: CMake ≥ 3.22, a C++17 compiler, and on Linux the WebKitGTK 4.1 and GTK 3 development packages.
+
+```
+git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE third_party/JUCE8
+git -C third_party/JUCE8 apply ../../plugin/patches/juce8-linux-webview.patch
+cmake -S plugin -B plugin/build -DCMAKE_BUILD_TYPE=Release
+cmake --build plugin/build --target Redbean_All -j8
+```
+
+The results are in `plugin/build/Redbean_artefacts/Release/`: the VST3 and the standalone app, and on macOS the Audio Unit as well.
+
+After changing the face, rebuild `ui/index.html` from `ui/index.src.html` and `ui/desk.src.html` with `tools/build_ui.py`. Open `ui/index.html?demo` in a browser to preview it with a stand-in for the firmware.
+
+### Development tools
+
+The command-line tools in `sim/` (boot traces, WAV renders, tests) and the notes in `re/NOTES.md` work on files made from your own update file:
+
+```
+tools/setup_firmware.py path/to/PODxt_3_01.xtf
+```
+
+It writes `firmware/extracted/20_data.raw` (the flash image), `re/host8051.bin` (the 8051 program) and `re/host8051.asm` (its disassembly). All of them are ignored by git and must never be committed.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `sim/` | The unit: 8051 core (`mcs51`), SHARC core (`sharc/`, from MAME), the DSP board (`poddsp`) and the whole unit (`podmachine`), plus command-line tools. |
+| `plugin/` | The JUCE plugin: audio, resampling, firmware loading and the WebView editor. |
+| `ui/` | The editor page, shown in the WebView. `index.html` is built from the `.src.html` files. |
+| `tools/` | Firmware setup, the 8051 disassembler and the UI build. |
+| `re/` | Notes on the hardware and firmware. |
+
+## Legal
+
+- **License:** Copyright © 2026 Patrick Demichiel. Free software under the GNU Affero General Public License, version 3 ([LICENSE](LICENSE)). There is no warranty.
+- **Third-party components:** listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The changes made to MAME's SHARC core are in `sim/sharc/`, the change to JUCE in `plugin/patches/`. If you pass a binary on, include its `licenses` folder; `plugin/collect-licenses.sh <folder>` creates it.
+- **Firmware:** none is included or downloaded. The firmware is © Line 6 and stays under its license terms; use an update file you are entitled to.
+- **Trademarks:** Line 6, POD and PODxt are trademarks of Yamaha Guitar Group, Inc., named here only to say which firmware the plugin runs. Redbean is an independent project, not affiliated with, endorsed or sponsored by Yamaha Guitar Group or Line 6. VST is a registered trademark of Steinberg Media Technologies GmbH.

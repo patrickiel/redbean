@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Redbean</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  The PODxt face for the plugin's web view, drawn after the controls reference in the PODxt manual (page 4).
+  Open it in a browser to preview it: ?demo plays a stand-in for the firmware (names from the manual).
+  Bridge to the host: see the end of the script. Coordinates are in "stage" units (654 x 425).
+  A flat vector drawing: one SVG, solid fills and offset shapes for depth, no gradients, filters or HTML text on the
+  face, scaled by its viewBox, so every web view (WebView2, WKWebView, WebKitGTK) and browser draws it alike.
+  ui/index.html is generated from this file by tools/build_ui.py (it embeds the LCD fonts and the body outline).
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #17171a; color: #f4efe9; overflow: hidden;
+    font-family: Arial, "Liberation Sans", sans-serif; user-select: none; -webkit-user-select: none; }
+  #top { position: absolute; left: 0; right: 0; top: 0; height: 34px; display: flex; align-items: center; gap: 12px;
+    padding: 0 14px; font-size: 12px; color: #b9b3ad; background: #101012; border-bottom: 1px solid #26262a; z-index: 5; }
+  #top b { color: #f4efe9; letter-spacing: .08em; }
+  #top .grow { flex: 1; }
+  #top button { font: inherit; color: #f4efe9; background: #26262b; border: 1px solid #3a3a40; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  #top button:hover { background: #303036; }
+  #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* no firmware: the display asks for it, and a click on it answers */
+  #lcdHit { fill: transparent; display: none; }
+  body.ask #lcdHit { display: inline; cursor: pointer; }
+  body.ask #lcdHit:hover + #lcdGlow, body.ask #lcdHit:focus-visible + #lcdGlow { opacity: 1; }
+  #lcdGlow { opacity: 0; pointer-events: none; transition: opacity .15s; }
+  #top .opt { display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; color: #d8d2cc; }
+  #top .opt input { margin: 0; accent-color: #d9373f; cursor: pointer; }
+  #face { position: absolute; left: 0; top: 34px; width: 100%; height: calc(100% - 34px); overflow: visible; }
+
+  #face text { font-family: Arial, "Liberation Sans", sans-serif; font-weight: bold; fill: #f4efe9; pointer-events: none; }
+  .knob, .enc { cursor: ns-resize; touch-action: none; }
+  .btn, .soft { cursor: pointer; }
+  .knob, .enc, .btn, .soft { outline: none; }
+  .focus { display: none; fill: none; stroke: #ffd27a; stroke-width: 1.4; }
+  :focus-visible > .focus { display: inline; }
+  .btn.down .cap, .soft.down .cap { transform: translateY(1px); }
+  .btn.down .cap > rect, .soft.down .cap > rect { fill: #1f1f24; }
+
+  #drop { position: absolute; inset: 34px 0 0 0; display: none; align-items: center; justify-content: center; font-size: 18px;
+    background: rgba(10,10,12,.82); border: 2px dashed #777; z-index: 10; pointer-events: none; }
+  body.dragging #drop { display: flex; }
+  #note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 12px; border-radius: 4px;
+    background: #26262b; color: #f4efe9; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 6; }
+  #note.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="top">
+  <b>Redbean</b>
+  <span id="status">No firmware</span>
+  <span class="grow"></span>
+  <button id="loadTone" title="Load a tone into the unit: a .l6t from Line 6 Edit, or a .syx with a PODxt edit buffer or patch dump. You can also drop it on the window">Load tone</button>
+  <button id="saveTone" title="Save the unit's current tone as a .l6t (Line 6 Edit) or .syx (SysEx) file">Save tone</button>
+  <label class="opt" title="When on, the amp knobs turn to the settings of each preset and amp model the unit loads, as on the real unit's screen. When off, they stay where you put them"><input type="checkbox" id="follow" checked> Knobs follow presets</label>
+</div>
+<svg id="face" viewBox="-8 -8 670 441" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <path id="bodyPath" d="__BODY__"/>
+    <clipPath id="bodyClip"><use href="#bodyPath"/></clipPath>
+    <path id="panelPath" d="M327.0,154 C394.1,154 451.0,158 470.3,180.5 C484.4,199 484.4,258 469.8,276 C450.0,298 394.1,300 327.0,300 C259.9,300 204.0,298 184.2,276 C169.6,258 169.6,199 183.7,180.5 C203.0,158 259.9,154 327.0,154 Z"/>
+    <clipPath id="panelClip"><use href="#panelPath"/></clipPath>
+  </defs>
+  <!-- the body: a flat shadow under it, the paint, then its shading, built by drawCase() -->
+  <use href="#bodyPath" fill="#0c0c0e" transform="translate(0 8)"/>
+  <g id="back"></g>
+  <use href="#bodyPath" fill="#7a0f1e"/>
+  <g id="case" clip-path="url(#bodyClip)"></g>
+  <!-- the black control panel, with a lit lip along its top -->
+  <use href="#panelPath" fill="#2c2c31"/>
+  <g clip-path="url(#panelClip)"><use href="#panelPath" fill="#0b0b0d" transform="translate(0 1.6)"/></g>
+  <!-- the display -->
+  <!-- the display: a negative amber LCD, its lit pixels pale yellow on burnt orange glass, with a margin of glass around
+       the pixels and a black bezel -->
+  <rect x="258" y="206" width="140" height="46" rx="2.5" fill="#050506"/>
+  <rect x="261.5" y="209.5" width="133" height="39" rx="1" fill="#c4550f" stroke="#a6450b" stroke-width="1.4"/>
+  <path id="lcd" transform="translate(267 213)" fill="#ffd45e" shape-rendering="crispEdges"/>
+  <rect id="lcdHit" x="258" y="206" width="140" height="46" rx="2.5" tabindex="0" role="button"
+        aria-label="Load the firmware: opens a file dialog (the .xtf file, as Line 6 Monkey downloads it)"/>
+  <rect id="lcdGlow" x="261.5" y="209.5" width="133" height="39" rx="1" fill="#ffd45e" fill-opacity=".12" stroke="#ffd27a" stroke-width=".8"/>
+  <g id="controls"></g>
+</svg>
+<div id="drop">Drop the PODxt firmware (.xtf) or a tone (.l6t, .syx)</div>
+<div id="note"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const FONTS = __FONTS__;
+
+// ---------------------------------------------------------------- layout (stage units, from the manual's drawing)
+const KNOBS = [		// id, label, x, y; label below
+  { id: "drive", label: "DRIVE", x: 129, y: 168 },
+  { id: "bass", label: "BASS", x: 200, y: 113 },
+  { id: "mid", label: "MIDDLE", x: 284, y: 92 },
+  { id: "treble", label: "TREBLE", x: 371, y: 92 },
+  { id: "presence", label: "PRESENCE", x: 454, y: 113 },
+  { id: "chanvol", label: "CHAN VOL", x: 527, y: 168 },
+  { id: "output", label: "OUTPUT", x: 120, y: 253 },
+  { id: "reverb", label: "REVERB", x: 534, y: 253 },
+];
+const ENCODERS = [
+  { id: "select", x: 209, y: 228, r: 15, label: "SELECT", sub: "PAGE", lx: 228, ly: 225, align: "start" },
+  { id: "tweak", x: 445, y: 228, r: 15, label: "EFFECT", label2: "TWEAK", sub: "VALUE", lx: 426, ly: 222, align: "end" },
+  { id: "amp", x: 210, y: 336, r: 23, big: true, label: "AMP MODELS" },
+  { id: "effects", x: 444, y: 336, r: 23, big: true, label: "EFFECTS" },
+];
+const BUTTONS = [		// the buttons around the display
+  { id: "save", label: "SAVE", x: 209, y: 190, rot: 0 },
+  { id: "comp", label: "COMP", sub: "(GATE)", x: 250, y: 180.5, rot: -9 },
+  { id: "stomp", label: "STOMP", x: 288, y: 174, rot: -4 },
+  { id: "mod", label: "MOD", x: 327, y: 172, rot: 0 },
+  { id: "delay", label: "DELAY", x: 366, y: 174, rot: 4 },
+  { id: "cab", label: "CAB/", sub2: "A.I.R.", x: 404, y: 180.5, rot: 9 },
+  { id: "tune", label: "TUNE", sub: "SYSTEM", x: 445, y: 190, rot: 0 },
+  { id: "edit", label: "EDIT", x: 209, y: 267, rot: 0 },
+  { id: "tap", label: "TAP", x: 445, y: 267, rot: 0 },
+];
+const SOFT = [283, 314, 345, 376];	// x of the four soft buttons, y 281
+const EDGE = [		// printed jack labels along the rim: text, the point of the rim nearest them, how far in (12 if not given)
+  ["LEFT OUTPUT", 158, 64], ["RIGHT OUTPUT", 222, 42], ["PEDAL", 299, 37], ["USB", 352, 37],
+  ["MIDI OUT", 430, 42], ["MIDI IN", 494, 64], ["PHONES", 106, 335, 20], ["INPUT", 549, 335, 20],
+];
+const POWER = [612, 140];	// the power jack, on the right shoulder past MIDI IN, unlabelled
+const C = {		// the palette
+  ink: "#f4efe9", redShadow: "#4e0713", black: "#050506", skirt: "#18181b", face: "#232328", fin: "#2e2e34",
+  cap: "#2a2a30", capEdge: "#43434b",
+};
+
+// ---------------------------------------------------------------- state
+const S = {
+  knobs: Object.fromEntries(KNOBS.map((k) => [k.id, 64])),	// 0..127
+  angles: Object.fromEntries(ENCODERS.map((e) => [e.id, 0])),
+};
+
+// ---------------------------------------------------------------- build
+const NS = "http://www.w3.org/2000/svg";
+const controls = $("#controls");
+// an SVG element with attributes, appended to parent
+function svg(tag, attrs = {}, parent = controls) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent.appendChild(e); return e;
+}
+// text centred on (x, y) unless anchor says otherwise
+function text(str, x, y, size, attrs = {}, parent = controls) {
+  const t = svg("text", { x, y: y + size * 0.36, "font-size": size, "text-anchor": "middle", ...attrs }, parent);
+  t.textContent = str; return t;
+}
+// the stage units per screen pixel, for drags
+function unitsPerPx() { const f = $("#face"); return Math.max(670 / f.clientWidth, 441 / f.clientHeight); }
+function focusable(g, role, label) { g.setAttribute("tabindex", "0"); g.setAttribute("role", role); g.setAttribute("aria-label", label); }
+
+// The body outline by arc length, computed here once rather than asked of the browser: getPointAtLength() walks the
+// path on every call and the nearest-point searches below make thousands. The outline is a move and cubic Beziers
+// (tools/build_ui.py), flattened finely enough that the arc lengths agree with the browser's to well under a pixel.
+const outline = (() => {
+  const n = $("#bodyPath").getAttribute("d").match(/-?[\d.]+(?:e-?\d+)?/g).map(Number), STEPS = 256;
+  const xs = [n[0]], ys = [n[1]], ls = [0];
+  for (let i = 2; i + 5 < n.length; i += 6) {
+    const x0 = xs[xs.length - 1], y0 = ys[ys.length - 1];
+    for (let k = 1; k <= STEPS; ++k) {
+      const t = k / STEPS, s = 1 - t, a = s * s * s, b = 3 * s * s * t, c = 3 * s * t * t, d = t * t * t;
+      const x = a * x0 + b * n[i] + c * n[i + 2] + d * n[i + 4], y = a * y0 + b * n[i + 1] + c * n[i + 3] + d * n[i + 5];
+      ls.push(ls[ls.length - 1] + Math.hypot(x - xs[xs.length - 1], y - ys[ys.length - 1])); xs.push(x); ys.push(y);
+    }
+  }
+  const len = ls[ls.length - 1];
+  // the point at arc length l, wrapping round the closed outline
+  const at = (l) => {
+    l = ((l % len) + len) % len;
+    let lo = 0, hi = ls.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ls[m] <= l) lo = m; else hi = m; }
+    const f = (l - ls[lo]) / (ls[hi] - ls[lo] || 1);
+    return { x: xs[lo] + (xs[hi] - xs[lo]) * f, y: ys[lo] + (ys[hi] - ys[lo]) * f };
+  };
+  // the arc length of the point nearest (x, y), searched every step units
+  const near = (x, y, step) => {
+    let best = 0, bd = Infinity;
+    for (let l = 0; l < len; l += step) { const p = at(l), d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = l; } }
+    return best;
+  };
+  return { len, at, near };
+})();
+
+const KNOB_MIN = -150, KNOB_MAX = 150;
+function knobAngle(v) { return KNOB_MIN + (KNOB_MAX - KNOB_MIN) * v / 127; }
+
+// The case's shading, vector-art style: solid tones, no gradients, masks or filters, so every web view draws it alike
+// and cheaply. The paint is the darker edge tone; the top is the body again, smaller and a touch lower (the case rolls over more
+// at the top than at the bottom), in the lighter tone. Rims are strokes of the outline clipped to the body: shifted down only their top part falls inside, shifted
+// up only their bottom part. Reflections are lens-shaped patches along the outline where the light catches the top, shoulders and sides.
+function drawCase() {
+  const g = $("#case"), { at } = outline;
+  const line = (stroke, width, opacity, transform = "", extra = {}) =>
+    svg("use", { href: "#bodyPath", fill: "none", stroke, "stroke-width": width, opacity, transform, ...extra }, g);
+  // a bright reflection: a lens-shaped patch along the outline, centred on its point nearest (x, y), inset from the
+  // edge, h long each way and w wide in the middle, tapering to points at both ends
+  const lens = (x, y, h, w, inset, fill) => {
+    const l0 = outline.near(x, y, 2), a = [], b = [];
+    for (let i = 0; i <= 40; ++i) {
+      const t = i / 40, l = l0 - h + 2 * h * t, p = at(l), q = at(l + 1), r = at(l - 1);
+      let nx = r.y - q.y, ny = q.x - r.x; const n = Math.hypot(nx, ny); nx /= n; ny /= n;
+      if ((327 - p.x) * nx + (215 - p.y) * ny < 0) { nx = -nx; ny = -ny; }	// inward
+      const half = w / 2 * Math.sin(Math.PI * t);
+      a.push(`${(p.x + nx * (inset - half)).toFixed(1)},${(p.y + ny * (inset - half)).toFixed(1)}`);
+      b.push(`${(p.x + nx * (inset + half)).toFixed(1)},${(p.y + ny * (inset + half)).toFixed(1)}`);
+    }
+    svg("path", { d: `M${a.join("L")}L${b.reverse().join("L")}Z`, fill }, g);
+  };
+  // two tones: the rolled-over edge, and the top as the body a little smaller, a touch higher; then the rims and glints
+  svg("use", { href: "#bodyPath", fill: "#a1172a", transform: "translate(327 224) scale(.875 .9) translate(-327 -215)" }, g);
+  // the bright top rim, then the dark edge over it: both lie across the outline at the steep sides, where only the dark
+  // one should show, to the very edge
+  line("#c13b4c", 5, 1, "translate(0 2.5)");			// the bright top rim
+  line("#5a0915", 9, 1, "translate(0 -4)");			// the dark bottom edge
+  // bright reflections: a broad window across the top, then the shoulders and the sides, a pale body with a white core
+  const pale = "#d36b7b", core = "#fde9e9";
+  lens(327, 19, 380, 27, 14, "#b0283b");		// the top rolls over toward the light, wide, fading into the sides
+  lens(327, 19, 150, 8, 12, "#bc3c4e");
+  for (const x of [150, 504]) { lens(x, 85, 62, 10, 22, pale); lens(x, 85, 40, 4, 22, core); }	// in from the jack labels
+  for (const x of [40, 614]) { lens(x, 250, 90, 14, 17, pale); lens(x, 250, 60, 5, 17, core); }
+}
+
+function buildKnobs() {
+  for (const k of KNOBS) {
+    // the printed scale: dots between the 0 and the 10, the middle one larger
+    for (let i = 1; i < 10; ++i) {
+      const a = (KNOB_MIN + (KNOB_MAX - KNOB_MIN) * i / 10) * Math.PI / 180;
+      svg("circle", { cx: k.x + Math.sin(a) * 26, cy: k.y - Math.cos(a) * 26, r: i === 5 ? 0.95 : 0.7, fill: C.ink });
+    }
+    text("0", k.x - 16, k.y + 25, 5.6); text("10", k.x + 17.5, k.y + 25, 5.6);
+    text(k.label, k.x, k.y + 36, 8.6);
+    const g = svg("g", { class: "knob", transform: `translate(${k.x} ${k.y})` });
+    focusable(g, "slider", k.label); g.setAttribute("aria-valuemin", 0); g.setAttribute("aria-valuemax", 127);
+    svg("circle", { cx: 1.5, cy: 3, r: 20, fill: C.redShadow }, g);
+    svg("circle", { r: 20, fill: C.skirt }, g);
+    svg("circle", { r: 15.5, fill: C.face }, g);
+    k.ptr = svg("g", {}, g);
+    // the fin: straight sides, its ends arcs of a circle round the knob's middle, as if cut from a round cap
+    { const R = 18.5, w = 7, h = Math.sqrt(R * R - w * w).toFixed(2);
+      svg("path", { d: `M${-w} ${-h}A${R} ${R} 0 0 1 ${w} ${-h}L${w} ${h}A${R} ${R} 0 0 1 ${-w} ${h}Z`, fill: C.fin }, k.ptr); }
+    svg("rect", { x: -1.25, y: -17, width: 2.5, height: 13, rx: 1.25, fill: C.ink }, k.ptr);
+    svg("circle", { r: 23, class: "focus" }, g);
+    k.el = g;
+    let y0 = 0, v0 = 0;
+    g.addEventListener("pointerdown", (ev) => { g.setPointerCapture(ev.pointerId); y0 = ev.clientY; v0 = S.knobs[k.id]; bridge.send("gesture", { id: k.id, begin: true }); });
+    g.addEventListener("pointermove", (ev) => {
+      if (!g.hasPointerCapture(ev.pointerId)) return;
+      const per = (ev.shiftKey ? 600 : 150) / 127 / unitsPerPx();		// px per step, Shift for fine
+      setKnob(k.id, Math.round(v0 + (y0 - ev.clientY) / per), true);
+    });
+    const end = (ev) => { if (g.hasPointerCapture(ev.pointerId)) { g.releasePointerCapture(ev.pointerId); bridge.send("gesture", { id: k.id, begin: false }); } };
+    g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+    g.addEventListener("dblclick", () => setKnob(k.id, 64, true));
+    g.addEventListener("wheel", (ev) => { ev.preventDefault(); setKnob(k.id, S.knobs[k.id] + (ev.deltaY < 0 ? 1 : -1) * (ev.shiftKey ? 1 : 4), true); }, { passive: false });
+    g.addEventListener("keydown", (ev) => {
+      const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[ev.key];
+      if (d) { ev.preventDefault(); setKnob(k.id, S.knobs[k.id] + d, true); }
+    });
+    renderKnob(k);
+  }
+}
+function renderKnob(k) {
+  const v = S.knobs[k.id];
+  k.ptr.setAttribute("transform", `rotate(${knobAngle(v)})`);
+  k.el.setAttribute("aria-valuenow", v);
+}
+function setKnob(id, v, fromUi) {
+  v = Math.max(0, Math.min(127, v | 0));
+  if (S.knobs[id] === v) return;
+  S.knobs[id] = v; renderKnob(KNOBS.find((k) => k.id === id));
+  if (fromUi) { bridge.send("knob", { id, value: v }); demo?.knob(id, v); }
+}
+
+// endless: one detent per 10 px of drag (or wheel notch, or arrow key)
+function buildEncoders() {
+  for (const n of ENCODERS) {
+    if (n.big) text(n.label, n.x, n.y + 34, 8.6);
+    else {
+      text(n.label, n.lx, n.ly, 5.4, { "text-anchor": n.align });
+      if (n.label2) text(n.label2, n.lx, n.ly + 6.2, 5.4, { "text-anchor": n.align });
+      text(n.sub, n.lx, n.ly + (n.label2 ? 12.2 : 6), 4.2, { "text-anchor": n.align, opacity: .75 });
+    }
+    const g = svg("g", { class: "enc", transform: `translate(${n.x} ${n.y})` });
+    focusable(g, "spinbutton", n.label);
+    const r = n.r;
+    drawFluted(n, g);
+    svg("circle", { r: r + 6, class: "focus" }, g);
+    let y0 = 0, acc = 0;
+    const turn = (d) => { if (!d) return; S.angles[n.id] += d * 15; n.grip.setAttribute("transform", `rotate(${S.angles[n.id]})`); bridge.send("encoder", { id: n.id, delta: d }); demo?.encoder(n.id, d); };
+    g.addEventListener("pointerdown", (ev) => { g.setPointerCapture(ev.pointerId); y0 = ev.clientY; acc = 0; });
+    g.addEventListener("pointermove", (ev) => {
+      if (!g.hasPointerCapture(ev.pointerId)) return;
+      const steps = Math.trunc((y0 - ev.clientY) * unitsPerPx() / 10) - acc;
+      if (steps) { acc += steps; turn(steps); }
+    });
+    const end = (ev) => { if (g.hasPointerCapture(ev.pointerId)) g.releasePointerCapture(ev.pointerId); };
+    g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+    g.addEventListener("wheel", (ev) => { ev.preventDefault(); turn(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
+    g.addEventListener("keydown", (ev) => {
+      const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[ev.key];
+      if (d) { ev.preventDefault(); turn(d); }
+    });
+  }
+}
+
+// The encoders (Amp Models, Effects, Select, Effect Tweak), seen from above, in the face's flat style: a black collar, and on it a cap with eight rounded
+// ribs between U-shaped flutes: its dark sides, its lighter top inset from them, and a plain round middle.
+// All four encoders are this knob: drawn at the big ones' radius and scaled to each, so the small ones match exactly.
+function drawFluted(n, g) {
+  const R = 23, FLUTES = 8, W = 0.3;	// W: a flute's half-width, radians
+  // the cap's outline at radius R, flutes d deep: angles clockwise from 12 o'clock, ribs centred on multiples of 45°
+  const rad = (t, R, d) => {
+    const s = 2 * Math.PI / FLUTES, x = ((t - s / 2) % s + s) % s, f = Math.min(x, s - x);	// to the nearest flute
+    return f < W ? R - d * (1 + Math.cos(Math.PI * f / W)) / 2 : R;	// a smooth U, no corners
+  };
+  const flower = (R, d, dy = 0) => {
+    const p = [];
+    for (let i = 0; i < 192; ++i) {
+      const t = i / 192 * 2 * Math.PI, r = rad(t, R, d);
+      p.push(`${(Math.sin(t) * r).toFixed(2)},${(-Math.cos(t) * r + dy).toFixed(2)}`);
+    }
+    return `M${p.join("L")}Z`;
+  };
+  g = svg("g", { transform: `scale(${n.r / R})` }, g);
+  if (n.big) svg("circle", { cx: 1.5, cy: 3, r: R + 3.5, fill: C.redShadow }, g);	// the small ones sit on the black panel
+  svg("circle", { r: R + 3.5, fill: C.black }, g);
+  n.grip = svg("g", {}, g);
+  svg("path", { d: flower(R, 5), fill: "#1b1b1f" }, n.grip);
+  svg("path", { d: flower(R - 2.2, 4.8), fill: "#3c3c44" }, n.grip);
+  svg("circle", { r: R - 9.5, fill: "#2b2b31" }, g);
+}
+
+function pressable(e, id) {
+  const down = (ev) => { e.setPointerCapture?.(ev.pointerId); e.classList.add("down"); bridge.send("button", { id, down: true }); demo?.button(id, true);
+    if (ask && id.startsWith("soft")) openFirmware(); };
+  const up = () => { if (!e.classList.contains("down")) return; e.classList.remove("down"); bridge.send("button", { id, down: false }); demo?.button(id, false); };
+  e.addEventListener("pointerdown", down); e.addEventListener("pointerup", up); e.addEventListener("pointercancel", up);
+  e.addEventListener("keydown", (ev) => { if ((ev.key === " " || ev.key === "Enter") && !ev.repeat) { ev.preventDefault(); down(ev); } });
+  e.addEventListener("keyup", (ev) => { if (ev.key === " " || ev.key === "Enter") up(); });
+}
+function buildButtons() {
+  for (const b of BUTTONS) {
+    const g = svg("g", { class: "btn", transform: `translate(${b.x} ${b.y}) rotate(${b.rot})` });
+    focusable(g, "button", b.label + (b.sub || b.sub2 || ""));
+    svg("rect", { x: -16.5, y: -8.5, width: 33, height: 19, rx: 9, fill: C.black }, g);	// its side, below the cap
+    const cap = svg("g", { class: "cap" }, g);
+    svg("rect", { x: -16.5, y: -9.5, width: 33, height: 18, rx: 9, fill: C.cap, stroke: C.capEdge, "stroke-width": .7 }, cap);
+    if (b.sub) { text(b.label, 0, -2, 6, {}, cap); text(b.sub, 0, 3.4, 4, {}, cap); }
+    else if (b.sub2) { text(b.label, 0, -2.9, 6, {}, cap); text(b.sub2, 0, 3.2, 6, {}, cap); }
+    else text(b.label, 0, -0.5, 6, {}, cap);
+    svg("rect", { x: -19, y: -12, width: 38, height: 24, rx: 11, class: "focus" }, g);
+    pressable(g, b.id);
+  }
+  text("DOUBLE PRESS  -  TO EDIT EFFECTS", 327, 192.5, 4.2, { opacity: .75 });
+  SOFT.forEach((x, i) => {
+    svg("path", { d: `M${x - 3},260 L${x + 3},260 L${x},256 Z`, fill: C.ink });
+    const g = svg("g", { class: "soft", transform: `translate(${x} 281)` });
+    focusable(g, "button", "Soft button " + (i + 1));
+    svg("rect", { x: -13, y: -11, width: 26, height: 24, rx: 4, fill: C.black }, g);
+    const cap = svg("g", { class: "cap" }, g);
+    svg("rect", { x: -13, y: -12, width: 26, height: 23, rx: 4, fill: C.cap, stroke: C.capEdge, "stroke-width": .7 }, cap);
+    svg("rect", { x: -16, y: -15, width: 32, height: 30, rx: 6, class: "focus" }, g);
+    pressable(g, "soft" + (i + 1));
+  });
+  // jack labels follow the rim: at the nearest point of the outline, a fixed distance inside, parallel to the edge
+  const { at } = outline;
+  // the outline's point nearest (x, y), its tangent (left to right) and its inward normal (toward the body's middle)
+  const rim = (x, y) => {
+    const best = outline.near(x, y, 1), p = at(best), a = at(best - 2), b = at(best + 2);
+    let tx = b.x - a.x, ty = b.y - a.y; const n = Math.hypot(tx, ty); tx /= n; ty /= n;
+    if (tx < 0) { tx = -tx; ty = -ty; }
+    let nx = -ty, ny = tx; if ((327 - p.x) * nx + (215 - p.y) * ny < 0) { nx = -nx; ny = -ny; }
+    return { p, tx, ty, nx, ny };
+  };
+  { const { p, nx, ny } = rim(...POWER); drawPower(p.x, p.y, -nx, -ny); }
+  for (const [t, x, y, inset = 12] of EDGE) {
+    const { p, tx, ty, nx, ny } = rim(x, y);
+    if (t === "INPUT") drawPlug(p.x, p.y, -nx, -ny, false);
+    if (t === "PHONES") drawPlug(p.x, p.y, -nx, -ny, true);
+    const ang = Math.atan2(ty, tx) * 180 / Math.PI;	// upright, read left to right
+    const cx = p.x + nx * inset, cy = p.y + ny * inset;	// in from the rim, clear of its highlight
+    text(t, cx, cy, 5.2, { transform: `rotate(${ang} ${cx} ${cy})`, opacity: .9, "letter-spacing": .35 });
+  }
+}
+// a cable in a jack, seen from above, drawn behind the body: the plug's collar at the rim, its sleeve (chrome on the
+// guitar cable, gold on the headphones' adapter), the plug body, the strain relief and the cord hanging down
+function drawPlug(x, y, ox, oy, phones) {
+  const back = $("#back");
+  const metal = phones ? ["#e2bd5c", "#a77d24"] : ["#d3d6da", "#8f9298"];
+  const sleeve = phones ? 19 : 24, w = phones ? 8 : 7, body = phones ? 40 : 17;
+  const start = 3.5 + sleeve, end = start + body;
+  // the guitar plug a little bigger than the phones plug, at a real plug's size against the unit; h: the handle's half width
+  const k = phones ? 1 : 1.3, h = phones ? w - 1 : w + 0.8;
+  const ex = x + ox * (end + 12) * k, ey = y + oy * (end + 12) * k;
+  const d = `M${ex},${ey} C${ex + ox * 40},${ey + oy * 40} ${ex + ox * 45},${ey + 60} ${ex + ox * 45},${ey + 220}`;
+  const cord = (stroke, width, extra = {}) => svg("path", { d, fill: "none", stroke, "stroke-width": width, ...extra }, back);
+  if (phones) cord("#0b0b0c", 4.5, { "stroke-linecap": "round" });
+  else {	// the guitar cable is tweed: cream, woven with brown, a darker edge
+    cord("#4e3a20", 12.5); cord("#dcc79c", 10.5);
+    cord("#8c6a3a", 10.5, { "stroke-dasharray": "1.3 1.9" });
+    cord("#b8975f", 10.5, { "stroke-dasharray": "0.7 2.5", "stroke-dashoffset": 1.6 });
+  }
+  const g = svg("g", { transform: `translate(${x} ${y}) rotate(${Math.atan2(oy, ox) * 180 / Math.PI}) scale(${k})` }, back);
+  svg("rect", { x: -9, y: -5, width: 13, height: 10, rx: .8, fill: metal[1] }, g);
+  svg("rect", { x: 3.5, y: -w, width: sleeve, height: 2 * w, rx: 2, fill: metal[0] }, g);
+  svg("rect", { x: 3.5, y: w * 0.35, width: sleeve, height: w * 0.65, fill: metal[1] }, g);	// the sleeve's shaded half
+  for (let i = 0; i < 4; ++i) svg("rect", { x: 5 + i * 2.6, y: -w, width: 1.1, height: 2 * w, fill: metal[1] }, g);	// knurling
+  svg("rect", { x: start, y: -h, width: body, height: 2 * h, rx: 2.5, fill: "#1d1d20" }, g);
+  svg("rect", { x: start + 3, y: -h + 1.5, width: body - 6, height: 1.6, rx: .8, fill: "#3a3a40" }, g);	// a highlight
+  svg("path", { d: `M${end - 0.5},${-h + 0.5} L${end + 13},-4 L${end + 13},4 L${end - 0.5},${h - 0.5} Z`, fill: "#1d1d20" }, g);
+}
+// the power adapter's right-angle plug, seen from above, drawn behind the body: a black barrel out of the rim, its head
+// turning toward the front, a ribbed strain relief and the cord curving away to the right
+function drawPower(x, y, ox, oy) {
+  const back = $("#back");
+  // the end of the strain relief, in the plug's frame (x outward, y to its right) and on the stage
+  const rx = 19, ry = 27, sx = x + ox * rx - oy * ry, sy = y + oy * rx + ox * ry;
+  const dx = -oy, dy = ox;		// the cord leaves along the relief
+  const d = `M${sx},${sy} C${sx + dx * 35},${sy + dy * 35} ${sx + 10},${sy + 85} ${sx + 70},${sy + 100} S${sx + 220},${sy + 115} ${sx + 320},${sy + 120}`;
+  svg("path", { d, fill: "none", stroke: "#0b0b0c", "stroke-width": 5, "stroke-linecap": "round" }, back);
+  const g = svg("g", { transform: `translate(${x} ${y}) rotate(${Math.atan2(oy, ox) * 180 / Math.PI})` }, back);
+  const black = "#1d1d20", rib = "#0d0d0f", hi = "#3a3a40";
+  svg("rect", { x: -9, y: -4.5, width: 12, height: 9, rx: .8, fill: "#8f9298" }, g);		// the jack's nut
+  svg("rect", { x: 0, y: -6.5, width: 25, height: 13, rx: 3, fill: black }, g);		// the barrel
+  svg("rect", { x: 12.5, y: -6.5, width: 13, height: 23, rx: 4, fill: black }, g);	// the head, turning
+  svg("rect", { x: 2.5, y: -5, width: 18, height: 1.6, rx: .8, fill: hi }, g);		// a highlight
+  svg("path", { d: `M13.5,16 L24.5,16 L${rx + 3},${ry + 0.5} L${rx - 3},${ry + 0.5} Z`, fill: black }, g);	// the relief
+  for (let i = 0; i < 5; ++i) {
+    const t = i / 5, half = 5.5 - 2.5 * t;
+    svg("rect", { x: rx - half, y: 17 + t * 10, width: 2 * half, height: 0.9, fill: rib }, g);
+  }
+}
+
+// ---------------------------------------------------------------- LCD: 122 x 32, two 61-column controllers, 4 pages of 8 rows each
+const LCD_W = 122, LCD_H = 32;
+const lcd = { fb: new Uint8Array(LCD_W * LCD_H), shown: "" };
+// the lit pixels as one path, a run of pixels in a row per square-ended segment
+function lcdShow() {
+  let d = "";
+  for (let y = 0; y < LCD_H; ++y)
+    for (let x = 0; x < LCD_W; ++x) {
+      if (!lcd.fb[y * LCD_W + x]) continue;
+      let e = x; while (e + 1 < LCD_W && lcd.fb[y * LCD_W + e + 1]) ++e;
+      d += `M${x} ${y}h${e - x + 1}v1h${x - e - 1}z`; x = e;
+    }
+  if (d !== lcd.shown) { lcd.shown = d; $("#lcd").setAttribute("d", d); }
+}
+function lcdClear() { lcd.fb.fill(0); }
+function lcdPixel(x, y, on = 1) { if (x >= 0 && y >= 0 && x < LCD_W && y < LCD_H) lcd.fb[y * LCD_W + x] = on; }
+function lcdRect(x, y, w, h, on = 1, fill = false) {
+  for (let j = 0; j < h; ++j) for (let i = 0; i < w; ++i) if (fill || j === 0 || i === 0 || j === h - 1 || i === w - 1) lcdPixel(x + i, y + j, on);
+}
+function lcdInvert(x, y, w, h) { for (let j = 0; j < h; ++j) for (let i = 0; i < w; ++i) { const X = x + i, Y = y + j; if (X < LCD_W && Y < LCD_H) lcd.fb[Y * LCD_W + X] ^= 1; } }
+// text with a font cell top at y; returns the width drawn
+function lcdText(s, x, y, font = "6x10", on = 1, tight = false) {
+  const f = FONTS[font]; let cx = x;
+  for (const ch of s) {
+    const g = f.g[ch] || f.g["?"]; const [adv, lsb, asc] = g; const rows = g.slice(3);
+    const top = y + f.a - asc;
+    let maxBit = 0;
+    rows.forEach((r, j) => { for (let i = 0; i < 8; ++i) if (r >> i & 1) { lcdPixel(cx + lsb + i, top + j, on); maxBit = Math.max(maxBit, i + 1); } });
+    cx += tight ? (ch === " " ? 3 : Math.max(maxBit + lsb + 1, 2)) : adv;
+  }
+  return cx - x;
+}
+function lcdTextWidth(s, font = "6x10", tight = false) {
+  const f = FONTS[font]; let w = 0;
+  for (const ch of s) {
+    const g = f.g[ch] || f.g["?"]; let maxBit = 0; g.slice(3).forEach((r) => { for (let i = 0; i < 8; ++i) if (r >> i & 1) maxBit = Math.max(maxBit, i + 1); });
+    w += tight ? (ch === " " ? 3 : Math.max(maxBit + g[1] + 1, 2)) : g[0];
+  }
+  return w;
+}
+// from the host: the two controllers' RAM as the firmware wrote it, 2 x 4 pages x 61 columns, bit 0 = top row of the page
+function lcdFromControllers(bytes) {
+  for (let chip = 0; chip < 2; ++chip)
+    for (let page = 0; page < 4; ++page)
+      for (let col = 0; col < 61; ++col) {
+        const b = bytes[chip * 244 + page * 61 + col];
+        for (let bit = 0; bit < 8; ++bit) lcd.fb[(page * 8 + bit) * LCD_W + chip * 61 + col] = b >> bit & 1;
+      }
+  lcdShow();
+}
+
+// ---------------------------------------------------------------- host bridge
+// to the host: knob {id, value 0..127}, gesture {id, begin}, encoder {id, delta}, button {id, down}, option {id, on},
+// addFirmware, firmwareData {name, data}, loadTone, toneData {name, data}, saveTone
+// from the host: window.redbean.setLcd(base64 of 488 bytes), setKnob(id, v), setStatus(text),
+// note(text), startDemo(), stopDemo(), askFirmware(), lcdMessage(text with \n), setOption(id, on)
+const bridge = (() => {
+  const j = window.__JUCE__;
+  const live = !!(j && j.backend && j.backend.emitEvent);
+  return { live, send(type, payload = {}) { if (live) j.backend.emitEvent("redbean", { type, ...payload }); } };
+})();
+window.redbean = {
+  setLcd(b64) { stopAsk(); const s = atob(b64); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; ++i) a[i] = s.charCodeAt(i); lcdFromControllers(a); },
+  setLeds() {},	// the buttons are unlit
+  setKnob(id, v) { setKnob(id, v, false); },
+  setStatus(text) { $("#status").textContent = text; },
+  setOption(id, on) { const e = $("#" + id); if (e) e.checked = !!on; },
+  note: showNote,
+  startDemo() { stopAsk(); if (!demo) demo = makeDemo(); },
+  stopDemo() { demo = null; stopAsk(); },
+  askFirmware() { demo = null; startAsk(); },
+  lcdMessage(text) { stopAsk(); lcdClear(); const lines = String(text).split("\n"); lines.forEach((t, i) => lcdText(t, Math.floor(61 - lcdTextWidth(t, "6x10", true) / 2), 16 - lines.length * 6 + i * 12, "6x10", 1, true)); lcdShow(); },
+};
+if (bridge.live && window.__JUCE__.backend.addEventListener)
+  window.__JUCE__.backend.addEventListener("redbean", (m) => window.redbean[m.fn]?.(...(m.args || [])));
+
+$("#follow").addEventListener("change", (ev) => bridge.send("option", { id: "follow", on: ev.target.checked }));
+function openFirmware() { bridge.live ? bridge.send("addFirmware") : showNote("Preview: the plugin opens a file dialog here"); }
+$("#loadTone").addEventListener("click", () => bridge.live ? bridge.send("loadTone") : showNote("Preview: the plugin opens a file dialog here"));
+$("#saveTone").addEventListener("click", () => bridge.live ? bridge.send("saveTone") : showNote("Preview: the plugin saves the unit's tone here"));
+$("#lcdHit").addEventListener("click", () => { if (ask) openFirmware(); });
+$("#lcdHit").addEventListener("keydown", (ev) => { if (ask && (ev.key === " " || ev.key === "Enter")) { ev.preventDefault(); openFirmware(); } });
+
+// ---------------------------------------------------------------- no firmware: the unit asks for it on its display
+// Two screens taking turns, and a LOAD tab over the first soft button blinking like the firmware's own prompts.
+// A click on the display or any soft button opens the file dialog; a file dropped on the window does too.
+let ask = null;
+function startAsk() {
+  document.body.classList.add("ask");
+  if (ask) return;
+  const t0 = performance.now();
+  const center = (t, y, font) => lcdText(t, Math.floor(61 - lcdTextWidth(t, font, true) / 2), y, font, 1, true);
+  const draw = () => {
+    const t = performance.now() - t0, screen = Math.floor(t / 2500) % 2, blink = Math.floor(t / 500) % 2 === 0;
+    lcdClear();
+    if (screen === 0) { center("NO FIRMWARE", 1, "6x10"); center("CLICK HERE OR DROP .XTF", 13, "4x6"); }
+    else { center("LOAD FIRMWARE?", 1, "6x10"); center("PRESS LOAD OR CLICK", 13, "4x6"); }
+    lcdRect(1, 23, 29, 9);
+    lcdText("LOAD", 1 + Math.round((29 - lcdTextWidth("LOAD", "4x6", true)) / 2) + 1, 25, "4x6", 1, true);
+    if (blink) lcdInvert(2, 24, 27, 7);
+    lcdShow();
+  };
+  draw();
+  ask = setInterval(draw, 100);
+}
+function stopAsk() { document.body.classList.remove("ask"); if (ask) { clearInterval(ask); ask = null; } }
+function toBase64(buf) { let s = ""; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
+addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
+addEventListener("drop", async (e) => {
+  e.preventDefault(); document.body.classList.remove("dragging");
+  for (const f of e.dataTransfer.files)
+    bridge.send(/\.(syx|l6t)$/i.test(f.name) ? "toneData" : "firmwareData", { name: f.name, data: toBase64(await f.arrayBuffer()) });
+  if (!bridge.live) showNote("Preview: the plugin checks the file here");
+});
+
+let noteTimer = 0;
+function showNote(text, ms = 2200) { const n = $("#note"); n.textContent = text; n.classList.add("show"); clearTimeout(noteTimer); noteTimer = setTimeout(() => n.classList.remove("show"), ms); }
+
+// ---------------------------------------------------------------- demo: a stand-in for the firmware, for previewing the page
+// Shows the home page as the manual draws it (2•6): channel and name, amp model, soft-button tabs.
+// Generic names only; nothing here comes from the firmware.
+let demo = null;
+function makeDemo() {
+  const AMPS = Array.from({ length: 36 }, (_, i) => `Amp ${i + 1}`);
+  const FX = ["Bypass", "Comp", "Chorus", "Flanger", "Phaser", "Tremolo", "Analog Delay", "Tape Echo", "Swell", "Octave Fuzz",
+    "Auto Wah", "Rotary Drum", "Sweep Echo", "Ping Pong", "Bubble Echo", "Dimension"];
+  const KNOBNAME = { drive: "DRIVE", bass: "BASS", mid: "MIDDLE", treble: "TREBLE", presence: "PRESENCE", chanvol: "CHAN VOL", output: "OUTPUT", reverb: "REVERB" };
+  const D = { chan: 0, amp: 18, fx: 0, gate: false, eq: true, manual: false, dirty: false, popup: null, popupUntil: 0, tweak: 64 };
+  const chanName = () => `${(D.chan >> 2) + 1}${"ABCD"[D.chan & 3]}`;
+  function draw() {
+    lcdClear();
+    if (D.popup && performance.now() < D.popupUntil) {
+      // a knob or the tweak: its name and value in a box, as the firmware pops it up
+      lcdRect(6, 3, 110, 26); lcdRect(7, 4, 108, 24, 0, true); lcdRect(6, 3, 110, 26);
+      lcdText(D.popup.name, Math.floor(61 - lcdTextWidth(D.popup.name, "6x10", true) / 2), 5, "6x10", 1, true);
+      lcdRect(12, 18, 98, 7); lcdRect(14, 20, Math.round(94 * D.popup.value / 127), 3, 1, true);
+    } else {
+      const head = D.manual ? "Manual Mode" : `${chanName()}:${D.dirty ? "*" : ""}${["Lead", "Twang", "Clean", "Crunch"][D.chan & 3]}`;
+      lcdText(head, 2, 0, "6x10", 1, true);
+      lcdText(`AMP MODEL ${D.amp + 1}`, 2, 11, "4x6", 1, true);
+      const tabs = [D.manual ? "MANUAL" : "COMP", "AMP", "GATE", "EQ"], on = [D.manual, false, D.gate, D.eq];
+      tabs.forEach((t, i) => {
+        const x = 1 + i * 30, w = 29;
+        lcdRect(x, 23, w, 9);
+        const tw = lcdTextWidth(t, "4x6", true);
+        lcdText(t, x + Math.round((w - tw) / 2) + 1, 25, "4x6", 1, true);
+        if (on[i]) lcdInvert(x + 1, 24, w - 2, 7);
+      });
+    }
+    lcdShow();
+  }
+  function popup(name, value) { D.popup = { name, value }; D.popupUntil = performance.now() + 1400; draw(); setTimeout(draw, 1450); }
+  draw();
+  return {
+    knob(id, v) { if (id !== "output") D.dirty = !D.manual; popup(KNOBNAME[id], v); },
+    encoder(id, d) {
+      if (id === "select") { D.chan = (D.chan + d + 128) % 128; D.dirty = false; D.manual = false; draw(); }
+      else if (id === "amp") { D.amp = Math.max(0, Math.min(AMPS.length - 1, D.amp + d)); D.dirty = true; D.popup = null; draw(); }
+      else if (id === "effects") { D.fx = (D.fx + d + FX.length) % FX.length; D.dirty = true; popup(FX[D.fx].toUpperCase(), 127 * D.fx / (FX.length - 1)); }
+      else if (id === "tweak") { D.tweak = Math.max(0, Math.min(127, D.tweak + d * 2)); popup("EFFECT TWEAK", D.tweak); }
+    },
+    button(id, down) {
+      if (!down) return;
+      if (["comp", "stomp", "mod", "delay"].includes(id)) D.dirty = true;
+      else if (id === "save") { D.dirty = false; draw(); }
+      else if (id === "soft1") { D.manual = !D.manual; draw(); }
+      else if (id === "soft3") { D.gate = !D.gate; draw(); }
+      else if (id === "soft4") { D.eq = !D.eq; draw(); }
+    },
+  };
+}
+
+drawCase(); buildKnobs(); buildEncoders(); buildButtons();
+const q = new URLSearchParams(location.search);
+if (!bridge.live) {
+  $("#status").textContent = q.has("demo") ? "Preview (demo: no firmware running)" : "Preview: add ?demo to the address to try the controls";
+  if (q.has("demo")) demo = makeDemo(); else startAsk();
+} else { lcdClear(); lcdShow(); }
+</script>
+</body>
+</html>

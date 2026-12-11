@@ -1,0 +1,288 @@
+<!-- The desk the unit lies on, behind the face: tools/build_ui.py inserts this after <body> of ui/index.src.html.
+     A 2000s bedroom desk seen from above as the face is: a flat-pack top in light beech laminate, rendered per pixel on
+     a canvas, light from a window at the top left, and what lies around on a young guitarist's desk around 2002: a
+     printed tab, a candybar phone and a pick. Everything is fixed to the unit at its scale (about 28 cm wide, so some
+     46 desk units per cm: a printed page, a 3.3 cm pick, an 11 cm phone); the window's shape only crops the desk. -->
+<style>
+  html, body { background: #3b2616; }
+  /* its own layer (will-change), painted once: what changes on the face does not repaint the desk and its shadows */
+  #desk { position: absolute; inset: 34px 0 0 0; overflow: hidden; will-change: transform; }
+  #desk svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  #desk canvas { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; }
+</style>
+<div id="desk"><canvas id="wood"></canvas><canvas id="things"></canvas><svg id="deskSvg" viewBox="-8 -8 670 441" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <path id="pickShape" d="M-4,35 Q0,39 4,35 C15,21 30,2 30,-13 C30,-28 16,-34 0,-34 C-16,-34 -30,-28 -30,-13 C-30,2 -15,21 -4,35 Z"/>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="thin" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1"/></filter>
+    <radialGradient id="window" cx="15%" cy="5%" r="85%">
+      <stop offset="0" stop-color="#fff3dc" stop-opacity=".22"/>
+      <stop offset=".5" stop-color="#fff3dc" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#fff3dc" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="75%">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </radialGradient>
+  </defs>
+  <!-- the things on the desk, drawn in desk units (about 2.26 to a unit of the face), placed in the face's units so they
+       keep their place against the unit whatever the window's shape -->
+  <g transform="translate(-26.47 -8.41) scale(.4418)">
+
+  <!-- a tab printed off the internet, top left, big enough to read, running off the edge and under the unit (the
+       title only: the lines are a generic riff, not the song's) -->
+  <g transform="translate(300 330) rotate(-9)">
+    <rect x="-250" y="-330" width="994" height="1350" fill="#000" opacity=".45" filter="url(#soft)" transform="translate(12 16)"/>
+    <rect x="-250" y="-330" width="994" height="1350" fill="#f6f4ee"/>
+    <text x="-215" y="-268" font-family="'Courier New', monospace" font-size="27" font-weight="bold" fill="#222">Sweet Child O' Mine</text>
+    <text x="-215" y="-236" font-family="'Courier New', monospace" font-size="20" fill="#444">Guns N' Roses - tab (ver 5)</text>
+    <text x="-215" y="-210" font-family="'Courier New', monospace" font-size="15" fill="#777">Tuning: Eb Ab Db Gb Bb Eb</text>
+    <g font-family="'Courier New', monospace" font-size="19" fill="#333">
+      <text x="-215" y="-182" fill="#666" font-size="15">Tempo ~125 bpm   x = mute  h = hammer  p = pull  b = bend  r = release</text>
+      <text x="-215" y="-150" font-weight="bold" fill="#111">[Intro]  (clean, a bit of chorus)</text>
+      <text x="-215" y="-124">e|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="-102">B|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="-80">G|------0-----------7------7-----7----|--7----------------------0---------|</text>
+      <text x="-215" y="-58">D|--2-----7-0---0-----7-------5-----0-|0--------5---3--2-7---5------3-----|</text>
+      <text x="-215" y="-36">A|------------5---------0-------------|-----7-----------------------------|</text>
+      <text x="-215" y="-14">E|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="30" font-weight="bold" fill="#111">[Verse]  x2</text>
+      <text x="-215" y="56">e|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="78">B|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="100">G|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="122">D|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="144">A|--10-5---5---12-9---9---10--10-5--10|-5--9---12--10-10--9--10-7---5-----|</text>
+      <text x="-215" y="166">E|--8--3---3---10--7---7---8---8--3--8|--3--7---10---8--8---7--8--5---3---|</text>
+      <text x="-215" y="210" font-weight="bold" fill="#111">[Pre-chorus]</text>
+      <text x="-215" y="236">e|----------------0---------0---------|-----0-----0-----------------------|</text>
+      <text x="-215" y="258">B|--3-------1-----1-----3---1---------|-----1-----1---1---1---1---3-------|</text>
+      <text x="-215" y="280">G|--4---2---2-----0-----4---0-----2---|-----0-----0---2---2---2---4-------|</text>
+      <text x="-215" y="302">D|--5---2---3-----2-----5---2-----2---|-----2-----2---3---3---3---5-------|</text>
+      <text x="-215" y="324">A|--5---0---3-----3-----5---3-----0---|-----3-----3---3---3---3---5-------|</text>
+      <text x="-215" y="346">E|--3-------1-----------3-------------|---------------1---1---1---3-------|</text>
+      <text x="-215" y="390" font-weight="bold" fill="#111">[Chorus]</text>
+      <text x="-215" y="416">e|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="438">B|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="460">G|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="482">D|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="504">A|--12-9--5--10--9---12-7---12--5--12-|0-10-10--10-7--7--7--9---5--5------|</text>
+      <text x="-215" y="526">E|--10--7--3--8---7---10--5---10---3--|0--8--8--8---8--5--5--5--7---3--3--|</text>
+      <text x="-215" y="570" font-weight="bold" fill="#111">[Solo]  (use 2B + delay!)</text>
+      <text x="-215" y="596">e|--------15h17---------------13------|--------------------15-------------|</text>
+      <text x="-215" y="618">B|--12h14----------------------------1|-------8-----15--12-----13---------|</text>
+      <text x="-215" y="640">G|------------------5h7---10------15--|-8--------------------------15-----|</text>
+      <text x="-215" y="662">D|---------------8--------------------|---15-----7------------------------|</text>
+      <text x="-215" y="684">A|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="706">E|------------------------------------|-----------------------------------|</text>
+      <text x="-215" y="750" font-weight="bold" fill="#111">[Outro]  let ring</text>
+      <text x="-215" y="776">e|------------------------------------|-----------------------0-----0-----|</text>
+      <text x="-215" y="798">B|------1---1-----1-----1-----3-------|-3-----1-----1---------1-----1-----|</text>
+      <text x="-215" y="820">G|--2---2---2-----2-----2-----4-----2-|-4-----2-----2-----2---0-----0-----|</text>
+      <text x="-215" y="842">D|--2---3---3-----3-----3-----5-----2-|-5-----3-----3-----2---2-----2-----|</text>
+      <text x="-215" y="864">A|--0---3---3-----3-----3-----5-----0-|-5-----3-----3-----0---3-----3-----|</text>
+      <text x="-215" y="886">E|------1---1-----1-----1-----3-------|-3-----1-----1---------------------|</text>
+      <text x="-215" y="934" font-size="14" fill="#888">------------------------------------------------------------------------------------------------</text>
+      <text x="-215" y="956" font-size="13" fill="#888">transcribed by guitarguy_83 - corrections welcome!! rate this tab   ***** (41 votes)</text>
+      <text x="-215" y="976" font-size="13" fill="#888">printed 11/14/2003  page 1 of 3</text>
+    </g>
+    <text x="330" y="-180" font-family="'Comic Sans MS', 'Segoe Print', cursive" font-size="26" fill="#b02020" transform="rotate(-6 330 -180)">practice this!!</text>
+  </g>
+
+  <!-- a candybar mobile phone of the time, top right: a dark navy body, a silver front round a grey-green screen,
+       pale pill keys (generic: no maker's name) -->
+  <g transform="translate(1560 200) rotate(-50) scale(1.75)">
+    <rect x="-60" y="-150" width="120" height="300" rx="48" fill="#000" opacity=".6" filter="url(#soft)" transform="translate(-6 12.5)"/>
+    <rect x="-60" y="-150" width="120" height="300" rx="48" fill="#1d2433"/>
+    <rect x="-56" y="-146" width="112" height="292" rx="44" fill="#262f42"/>
+    <!-- the silver front -->
+    <path d="M-54,-104 C-54,-136 -30,-144 0,-144 C30,-144 54,-136 54,-104 L54,14 C30,26 -30,26 -54,14 Z" fill="#c7cbd0"/>
+    <path d="M-54,-104 C-54,-136 -30,-144 0,-144 C30,-144 54,-136 54,-104" fill="none" stroke="#eef0f2" stroke-width="2"/>
+    <g fill="#5c636c"><rect x="-14" y="-133" width="28" height="2.4" rx="1.2"/><rect x="-11" y="-128" width="22" height="2.4" rx="1.2"/><rect x="-8" y="-123" width="16" height="2.4" rx="1.2"/></g>
+    <rect x="-40" y="-112" width="80" height="76" rx="8" fill="#2a2f36"/>
+    <rect x="-35" y="-107" width="70" height="66" rx="3" fill="#a9b29d"/>
+    <g fill="#2b3323">
+      <rect x="-31" y="-102" width="3" height="5"/><rect x="-27" y="-104" width="3" height="7"/><rect x="-23" y="-106" width="3" height="9"/>
+      <rect x="21" y="-104" width="10" height="6"/><rect x="31" y="-102" width="2" height="2"/>
+      <!-- an easter egg: an open text message, 2002 style -->
+      <rect x="-17" y="-104" width="9" height="6" fill="none" stroke="#2b3323" stroke-width="1"/><path d="M-17,-104 L-12.5,-100 L-8,-104" fill="none" stroke="#2b3323" stroke-width="1"/>
+      <text x="-5" y="-98.5" font-family="monospace" font-weight="bold" font-size="6.5">Mike</text>
+      <rect x="-33" y="-95" width="66" height=".8"/>
+      <g font-family="monospace" font-size="5.6">
+        <text x="-32" y="-88">dude band practice</text><text x="-32" y="-81">2nite @ my garage</text>
+        <text x="-32" y="-74">7pm. BRING THE</text><text x="-32" y="-67">POD!!1 dont tell</text>
+        <text x="-32" y="-60">my mom we r loud</text><text x="-32" y="-53">lol</text>
+        <text x="32" y="-53" text-anchor="end" font-size="4.6">23:47 1/3</text>
+      </g>
+      <rect x="-33" y="-49" width="66" height=".8"/>
+      <text x="-32" y="-43" font-family="monospace" font-size="5.6">Reply</text><text x="32" y="-43" text-anchor="end" font-family="monospace" font-size="5.6">Back</text>
+    </g>
+    <!-- the soft keys under the screen: call (green), end (red), scroll in the middle -->
+    <path d="M-44,-20 Q-30,-28 -16,-22 L-18,-6 Q-32,-2 -44,-6 Z" fill="#e6e8ea"/>
+    <path d="M44,-20 Q30,-28 16,-22 L18,-6 Q32,-2 44,-6 Z" fill="#e6e8ea"/>
+    <rect x="-36" y="-16" width="12" height="3" rx="1.5" fill="#2e9a3e" transform="rotate(-20 -30 -14)"/>
+    <rect x="24" y="-16" width="12" height="3" rx="1.5" fill="#cc2a2a" transform="rotate(20 30 -14)"/>
+    <rect x="-10" y="-26" width="20" height="26" rx="10" fill="#9aa1a9"/>
+    <!-- the keypad -->
+    <g font-family="Arial, sans-serif" font-size="9" font-weight="bold" fill="#1f3b6e">
+      <rect x="-38" y="35" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="-27" y="47" text-anchor="middle">1</text><rect x="-11" y="38" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="0" y="50" text-anchor="middle">2</text><rect x="16" y="35" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="27" y="47" text-anchor="middle">3</text><rect x="-38" y="59" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="-27" y="71" text-anchor="middle">4</text><rect x="-11" y="62" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="0" y="74" text-anchor="middle">5</text><rect x="16" y="59" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="27" y="71" text-anchor="middle">6</text><rect x="-38" y="83" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="-27" y="95" text-anchor="middle">7</text><rect x="-11" y="86" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="0" y="98" text-anchor="middle">8</text><rect x="16" y="83" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="27" y="95" text-anchor="middle">9</text><rect x="-38" y="107" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="-27" y="119" text-anchor="middle">*</text><rect x="-11" y="110" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="0" y="122" text-anchor="middle">0</text><rect x="16" y="107" width="22" height="16" rx="8" fill="#e6e8ea"/><text x="27" y="119" text-anchor="middle">#</text>
+    </g>
+    <g fill="#0f141d"><rect x="-12" y="134" width="24" height="2" rx="1"/></g>
+  </g>
+
+  <!-- a pick by the tab (thin, so a tight shadow): the standard teardrop shape, matte orange, its gauge stamped on it -->
+  <g transform="translate(115 330) rotate(28) scale(2.1)">
+    <use href="#pickShape" fill="#000" opacity=".35" filter="url(#thin)" transform="translate(.6 1)"/>
+    <use href="#pickShape" fill="#e8841f" stroke="#b9620f" stroke-width="1"/>
+    <text x="0" y="-8" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="9" fill="#c96d14">.80mm</text>
+  </g>
+
+  </g>
+  <!-- daylight from a window at the top left, and the room's falloff, over whatever part of the desk the window shows -->
+  <rect class="room" fill="url(#window)"/>
+  <rect class="room" fill="url(#vignette)"/>
+</svg></div>
+<script>
+// The desk top, per pixel (see draw()), the shadows the unit and its cables cast on it, and the things on it, painted
+// into two canvases: bitmaps that cost nothing to show again whatever changes on the face over them.
+(() => {
+  const cv = document.getElementById("wood"), things = document.getElementById("things");
+  function hash(x, y) { let h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967296; }
+  // value noise, noise(x, y): hash() at the corners of a unit lattice cell, blended with smoothstep weights; fbm(x, y):
+  // three octaves of it, weighted .55, .3 and .15 at 1, 2.1 and 4.3 times the frequency (see draw())
+  // The desk is fixed to the unit: the same scale and centre as the face (its viewBox -8 -8 670 441, fitted to the window),
+  // so the wood and the things on it keep their place against the unit whatever the window's shape; only how much of
+  // the desk shows at the edges changes. The wood is computed in "reference pixels" (the face at 2.209 px a unit).
+  const R = 2.209;
+  const desk = document.getElementById("desk"), svg = document.getElementById("deskSvg");
+  let drawn = null, baked = null;				// the fits the wood and the things were last painted at
+  const fit = () => {
+    const w = desk.clientWidth, h = desk.clientHeight;
+    const s = Math.min(w / 670, h / 441);
+    return { w, h, s, ox: (w - 670 * s) / 2, oy: (h - 441 * s) / 2 };
+  };
+  // On every resize: refit the desk things and move the painted canvases with the unit, uniformly (never stretched);
+  // they are repainted at full detail once resizing stops.
+  const follow = (c, at, f) => { if (at) { const k = f.s / at.s; c.style.transform = `translate(${f.ox - at.ox * k}px, ${f.oy - at.oy * k}px) scale(${k})`; } };
+  function layout() {
+    const f = fit(); if (!f.w || !f.h) return;
+    const vb = [-8 - f.ox / f.s, -8 - f.oy / f.s, f.w / f.s, f.h / f.s];
+    svg.setAttribute("viewBox", vb.join(" "));
+    for (const r of svg.querySelectorAll("rect.room")) { r.setAttribute("x", vb[0]); r.setAttribute("y", vb[1]); r.setAttribute("width", vb[2]); r.setAttribute("height", vb[3]); }
+    follow(cv, drawn, f); follow(things, baked, f);
+  }
+  // The things on the desk and the shadows (the SVG below), painted once into a canvas at the screen's full resolution
+  // from a copy of the SVG as an image: drawn live, their blurs were worked out again whenever anything over them
+  // changed (the display, a knob), as WebKit does not keep a filter's result. The live SVG shows until the first
+  // painting is done, then hides.
+  let ready = false, bakes = 0;
+  function bake() {
+    const f = fit(); if (!ready || !f.w || !f.h) return;
+    const dpr = window.devicePixelRatio || 1, W = Math.round(f.w * dpr), H = Math.round(f.h * dpr), n = ++bakes;
+    const copy = svg.cloneNode(true);
+    copy.removeAttribute("style"); copy.setAttribute("xmlns", NS); copy.setAttribute("width", W); copy.setAttribute("height", H);
+    const img = new Image();
+    img.onload = () => {
+      if (n !== bakes) return;				// a newer painting is on its way
+      things.width = W; things.height = H; things.style.width = f.w + "px"; things.style.height = f.h + "px";
+      things.getContext("2d").drawImage(img, 0, 0, W, H);
+      baked = f; follow(things, baked, fit()); svg.style.visibility = "hidden";
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  }
+  function draw() {
+    const { w, h, s, ox, oy } = fit(); if (!w || !h) return;
+    layout();
+    cv.width = w; cv.height = h; cv.style.width = w + "px"; cv.style.height = h + "px"; cv.style.transform = "";
+    drawn = { s, ox, oy };
+    const cx = cv.getContext("2d"), img = cx.createImageData(w, h), d = img.data;
+    const k0 = R / s;							// reference pixels per screen pixel
+    // A flat-pack desk of the time: one sheet of light beech-effect laminate, no seams. Beech is fine and straight
+    // grained, pale pinkish-yellow, with its typical small darker flecks (the rays); the print is faint and soft.
+    //   grain   y * .045 + fbm(x * .0012, y * .003) * 6 + noise(x * .004, y * .02) * 1.2, the grain left to right, gently wavy
+    //   streak  noise(x * .006, y * .5) * noise(x * .02 + 9, y * .15), fine streaks along the grain
+    //   fleck   max(0, noise(x * .09, y * .6) - .72) * 3.5, the short ray flecks
+    //   cloud   fbm(x * .0008 + 40, y * .0012), slow tone variation across the sheet
+    // Each noise() term is a Lane: the same arithmetic as noise(), but its lattice column and weight per pixel column
+    // are worked out once, and its lattice hashes once per row (a row crosses only a few lattice cells), so the
+    // picture is exactly the same for a fraction of the work.
+    const xs = new Float64Array(w); for (let px = 0; px < w; ++px) xs[px] = (px - ox) * k0;
+    const lane = (fx) => {
+      const X = xs.map(fx), lo = Math.floor(X[0]), n = Math.floor(X[w - 1]) - lo + 2;
+      const j = new Int32Array(w), u = new Float64Array(w);
+      for (let px = 0; px < w; ++px) { const xi = Math.floor(X[px]), xf = X[px] - xi; j[px] = xi - lo; u[px] = xf * xf * (3 - 2 * xf); }
+      const L = { j, u, h0: new Float64Array(n), h1: new Float64Array(n), v: 0 };
+      L.row = (Y) => {
+        const yi = Math.floor(Y), yf = Y - yi; L.v = yf * yf * (3 - 2 * yf);
+        for (let k = 0; k < n; ++k) { L.h0[k] = hash(lo + k, yi); L.h1[k] = hash(lo + k, yi + 1); }
+      };
+      return L;
+    };
+    const at = (L, px) => {
+      const k = L.j[px], u = L.u[px], v = L.v, a = L.h0[k], b = L.h0[k + 1], c = L.h1[k], e = L.h1[k + 1];
+      return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v;
+    };
+    const g1 = lane((x) => x * .0012), g2 = lane((x) => x * .0012 * 2.1), g3 = lane((x) => x * .0012 * 4.3);
+    const g4 = lane((x) => x * .004), s1 = lane((x) => x * .006), s2 = lane((x) => x * .02 + 9), f1 = lane((x) => x * .09);
+    const c1 = lane((x) => x * .0008 + 40), c2 = lane((x) => (x * .0008 + 40) * 2.1), c3 = lane((x) => (x * .0008 + 40) * 4.3);
+    const light = [222, 186, 142], dark = [188, 142, 96];
+    for (let py = 0; py < h; ++py) {
+      const y = (py - oy) * k0;
+      const gy = y * .003, cy = y * .0012;
+      g1.row(gy); g2.row(gy * 2.1); g3.row(gy * 4.3); g4.row(y * .02); s1.row(y * .5); s2.row(y * .15); f1.row(y * .6);
+      c1.row(cy); c2.row(cy * 2.1); c3.row(cy * 4.3);
+      for (let px = 0; px < w; ++px) {
+        const g = y * .045 + (at(g1, px) * .55 + at(g2, px) * .3 + at(g3, px) * .15) * 6 + at(g4, px) * 1.2;
+        const band = .5 + .5 * Math.sin(g * Math.PI * 2);
+        const streak = at(s1, px) * at(s2, px);
+        const fleck = Math.max(0, at(f1, px) - .72) * 3.5;
+        const cloud = at(c1, px) * .55 + at(c2, px) * .3 + at(c3, px) * .15;
+        const t = .12 * band + .22 * streak + .3 * fleck + .4 * cloud;
+        const i = (py * w + px) * 4;
+        d[i] = light[0] + (dark[0] - light[0]) * t; d[i + 1] = light[1] + (dark[1] - light[1]) * t; d[i + 2] = light[2] + (dark[2] - light[2]) * t; d[i + 3] = 255;
+      }
+    }
+    cx.putImageData(img, 0, 0);
+    bake();
+  }
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return parent ? parent.appendChild(e) : e;
+  };
+  // The shadows the unit and its cables cast on the desk, soft. They are drawn here on the desk, not on the face (which
+  // draws the unit's shadow as a flat shape): the desk is a layer of its own that the browser paints once, so the blurs
+  // are not worked out again each time the display or a knob changes on the face (a blur in the face cost a whole
+  // frame on every change). SVG filters and attributes, not CSS: WebKit (macOS, Linux) ignores CSS blur() on SVG
+  // elements, Chromium (Windows) does not.
+  addEventListener("DOMContentLoaded", () => {
+    const flat = document.querySelector("#face > use"), back = document.getElementById("back"), body = document.getElementById("bodyPath");
+    if (!flat || !back || !body) return;
+    const defs = svg.querySelector("defs"), shadows = el("g", {}, svg);
+    // the unit's, some 6 cm thick
+    const caseBlur = el("filter", { id: "caseBlur", x: "-10%", y: "-10%", width: "120%", height: "120%" }, defs);
+    el("feGaussianBlur", { stdDeviation: 12 }, caseBlur);
+    el("path", { d: body.getAttribute("d"), fill: flat.getAttribute("fill"), opacity: .7, transform: "translate(10 22)", filter: "url(#caseBlur)" }, shadows);
+    flat.remove();
+    // the cables' and plugs' (the face draws them in #back): one copy in black, a little wider than the cables (a
+    // shadow spreads), blurred well and offset the way the unit's shadow falls
+    const cordBlur = el("filter", { id: "cordBlur", filterUnits: "userSpaceOnUse", x: -300, y: -300, width: 1300, height: 1100 }, defs);
+    el("feGaussianBlur", { stdDeviation: 5 }, cordBlur);
+    el("feFuncA", { type: "linear", slope: .55 }, el("feComponentTransfer", {}, cordBlur));
+    const sh = back.cloneNode(true); sh.removeAttribute("id");
+    for (const e of sh.querySelectorAll("*")) {
+      if (e.tagName === "g") continue;
+      const fl = e.getAttribute("fill"), st = e.getAttribute("stroke"), w = +(e.getAttribute("stroke-width") || 0);
+      if (fl && fl !== "none") { e.setAttribute("fill", "#000"); if (!st || st === "none") { e.setAttribute("stroke", "#000"); e.setAttribute("stroke-width", 4); } }
+      if (st && st !== "none") { e.setAttribute("stroke", "#000"); e.setAttribute("stroke-width", w + 4); }
+      e.removeAttribute("stroke-dasharray"); e.removeAttribute("opacity");
+    }
+    sh.setAttribute("transform", "translate(4 9)");
+    el("g", { filter: "url(#cordBlur)" }, shadows).appendChild(sh);
+    ready = true; bake();
+  });
+  let t = 0;
+  addEventListener("resize", () => { layout(); clearTimeout(t); t = setTimeout(draw, 150); });
+  draw();
+})();
+</script>
