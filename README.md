@@ -2,7 +2,7 @@
 
 An audio plugin (VST3, Audio Unit on macOS, and standalone app) that runs the original firmware of the Line 6 PODxt guitar amp modeler: the 8051 host that drives the front panel, LCD and MIDI, and the Analog Devices SHARC DSP that makes the sound. It doesn't model the sound; it runs the unit's own program, so the sound is the unit's.
 
-You supply the firmware: the PODxt update file as Line 6 distributed it. The plugin contains none.
+You supply the firmware: the PODxt update file as Line 6 distributes it (see [Getting the firmware](#getting-the-firmware)). The plugin contains none.
 
 This is a proof of concept, version 0.0.1. Only firmware 3.01 is known to run.
 
@@ -17,6 +17,16 @@ This is a proof of concept, version 0.0.1. Only firmware 3.01 is known to run.
 
 The unit's face is drawn by the system's web view: WebView2 on Windows, WebKitGTK on Linux (`libwebkit2gtk-4.1`).
 
+## Getting the firmware
+
+Download the latest PODxt firmware, 3.01, from Line 6. You need a Line 6 account, which is free.
+
+1. Open the download link: <https://line6.com/software/readeula.html?rid=1223>.
+2. If you aren't signed in, Line 6 asks you to sign in or create an account, then takes you on to the download.
+3. Accept Line 6's license agreement. The download is `PODxt_3_01.xtf`, about 385 KB.
+
+Use this file as it is: don't unpack or rename it. Use firmware 3.01 only; older versions aren't known to run. The firmware is Line 6's software, under the license agreement you accept when you download it: don't share the file. See [Legal](#legal).
+
 ## Using it
 
 1. **Install.** Copy `Redbean.vst3` to your VST3 folder:
@@ -26,7 +36,7 @@ The unit's face is drawn by the system's web view: WebView2 on Windows, WebKitGT
 
    For hosts that load Audio Units, copy `Redbean.component` to `~/Library/Audio/Plug-Ins/Components` instead. Or run the standalone `Redbean` app.
 2. **Add your firmware.** Click the unit's display, or drop the file on the plugin's window.
-   - It takes `PODxt_3_01.xtf`, the update file Line 6's updater (Line 6 Monkey) downloads, or the 1 MB flash image unpacked from it.
+   - It takes `PODxt_3_01.xtf`, the update file you download from Line 6 (see [Getting the firmware](#getting-the-firmware)), or the 1 MB flash image unpacked from it.
    - You only do this once. The plugin unpacks the flash image and keeps it in its app data folder, where every instance finds it again:
      - Linux: `~/.config/Redbean/flash.bin`
      - Windows: `%APPDATA%\Redbean\flash.bin`
@@ -90,5 +100,5 @@ It writes `firmware/extracted/20_data.raw` (the flash image), `re/host8051.bin` 
 
 - **License:** Copyright © 2026 Patrick Demichiel. Free software under the GNU Affero General Public License, version 3 ([LICENSE](LICENSE)). There is no warranty.
 - **Third-party components:** listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The changes made to MAME's SHARC core are in `sim/sharc/`, the change to JUCE in `plugin/patches/`. If you pass a binary on, include its `licenses` folder; `plugin/collect-licenses.sh <folder>` creates it.
-- **Firmware:** none is included or downloaded. The firmware is © Line 6 and stays under its license terms; use an update file you are entitled to.
+- **Firmware:** none is included, and the plugin downloads none. The firmware is © Line 6 and stays under Line 6's license terms. You download it yourself from Line 6 and accept their license agreement there; this project only links to Line 6's own download page and grants no rights to the firmware. Making sure your use complies with Line 6's terms is up to you. Use only an update file you are entitled to, and don't redistribute it.
 - **Trademarks:** Line 6, POD and PODxt are trademarks of Yamaha Guitar Group, Inc., named here only to say which firmware the plugin runs. Redbean is an independent project, not affiliated with, endorsed or sponsored by Yamaha Guitar Group or Line 6. VST is a registered trademark of Steinberg Media Technologies GmbH.
