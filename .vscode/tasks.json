@@ -7,6 +7,13 @@
       "command": "xdg-open 'https://github.com/patrickiel/redbean'",
       "problemMatcher": [],
       "icon": { "id": "github", "color": "terminal.ansiWhite" }
+    },
+    {
+      "label": "$(play-circle) Actions",
+      "type": "shell",
+      "command": "xdg-open 'https://github.com/patrickiel/redbean/actions'",
+      "problemMatcher": [],
+      "icon": { "id": "play-circle", "color": "terminal.ansiWhite" }
     }
   ]
 }
