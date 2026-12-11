@@ -35,7 +35,7 @@ template <typename T> constexpr T BIT(T x, unsigned n, unsigned w) { return (x >
 
 namespace util {
 template <typename T> constexpr T make_bitmask(unsigned n) { return n >= sizeof(T) * 8 ? T(~T(0)) : T((T(1) << n) - 1); }
-template <typename T> inline int32_t sext(T v, unsigned b) { return int32_t(uint32_t(v) << (32 - b)) >> (32 - b); }
+template <typename T> constexpr int32_t sext(T v, unsigned b) { return int32_t(uint32_t(v) << (32 - b)) >> (32 - b); }
 template <typename... A> std::string string_format(const char *f, A... a)
 {
 	char b[1024]; snprintf(b, sizeof b, f, a...); return b;
