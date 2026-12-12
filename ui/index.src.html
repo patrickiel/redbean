@@ -20,9 +20,16 @@
     padding: 0 14px; font-size: 12px; color: #b9b3ad; background: #101012; border-bottom: 1px solid #26262a; z-index: 5; }
   #top b { color: #f4efe9; letter-spacing: .08em; }
   #top .grow { flex: 1; }
-  #top button { font: inherit; color: #f4efe9; background: #26262b; border: 1px solid #3a3a40; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  #top button { white-space: nowrap; font: inherit; color: #f4efe9; background: #26262b; border: 1px solid #3a3a40; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
   #top button:hover { background: #303036; }
   #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* a newer release is out: the plugin found it (see UpdateCheck in plugin/Source/Plugin.cpp) */
+  #update { display: flex; white-space: nowrap; }
+  #update[hidden] { display: none; }
+  #top #update button { background: #7a0f1e; border-color: #d9373f; }
+  #top #update button:hover { background: #95162a; }
+  #top #updateOpen { border-radius: 4px 0 0 4px; }
+  #top #updateSkip { border-radius: 0 4px 4px 0; border-left: none; padding: 4px 8px; }
   /* no firmware: the display asks for it, and a click on it answers */
   #lcdHit { fill: transparent; display: none; }
   body.ask #lcdHit { display: inline; cursor: pointer; }
@@ -54,6 +61,7 @@
   <b>Redbean</b>
   <span id="status">No firmware</span>
   <span class="grow"></span>
+  <span id="update" hidden><button id="updateOpen" title="A newer Redbean is out. Opens its release page in your browser, to download it"></button><button id="updateSkip" title="Skip this version: no reminder until the next one">&times;</button></span>
   <button id="loadTone" title="Load a tone into the unit: a .l6t from Line 6 Edit, or a .syx with a PODxt edit buffer or patch dump. You can also drop it on the window">Load tone</button>
   <button id="saveTone" title="Save the unit's current tone as a .l6t (Line 6 Edit) or .syx (SysEx) file">Save tone</button>
   <label class="opt" title="When on, the amp knobs turn to the settings of each preset and amp model the unit loads, as on the real unit's screen. When off, they stay where you put them"><input type="checkbox" id="follow" checked> Knobs follow presets</label>
@@ -490,9 +498,10 @@ function lcdFromControllers(bytes) {
 
 // ---------------------------------------------------------------- host bridge
 // to the host: knob {id, value 0..127}, gesture {id, begin}, encoder {id, delta}, button {id, down}, option {id, on},
-// addFirmware, firmwareData {name, data}, loadTone, toneData {name, data}, saveTone
+// addFirmware, firmwareData {name, data}, loadTone, toneData {name, data}, saveTone, openUpdate, skipUpdate
 // from the host: window.redbean.setLcd(base64 of 488 bytes), setKnob(id, v), setStatus(text),
-// note(text), startDemo(), stopDemo(), askFirmware(), lcdMessage(text with \n), setOption(id, on)
+// note(text), startDemo(), stopDemo(), askFirmware(), lcdMessage(text with \n), setOption(id, on),
+// setUpdate(version of a newer release, or "" for none)
 const bridge = (() => {
   const j = window.__JUCE__;
   const live = !!(j && j.backend && j.backend.emitEvent);
@@ -504,6 +513,7 @@ window.redbean = {
   setKnob(id, v) { setKnob(id, v, false); },
   setStatus(text) { $("#status").textContent = text; },
   setOption(id, on) { const e = $("#" + id); if (e) e.checked = !!on; },
+  setUpdate(version) { $("#update").hidden = !version; $("#updateOpen").textContent = version ? `Update: ${version}` : ""; },
   note: showNote,
   startDemo() { stopAsk(); if (!demo) demo = makeDemo(); },
   stopDemo() { demo = null; stopAsk(); },
@@ -517,6 +527,9 @@ $("#follow").addEventListener("change", (ev) => bridge.send("option", { id: "fol
 function openFirmware() { bridge.live ? bridge.send("addFirmware") : showNote("Preview: the plugin opens a file dialog here"); }
 $("#loadTone").addEventListener("click", () => bridge.live ? bridge.send("loadTone") : showNote("Preview: the plugin opens a file dialog here"));
 $("#saveTone").addEventListener("click", () => bridge.live ? bridge.send("saveTone") : showNote("Preview: the plugin saves the unit's tone here"));
+$("#updateOpen").addEventListener("click", () => bridge.live ? bridge.send("openUpdate") : showNote("Preview: the plugin opens the release page here"));
+$("#updateSkip").addEventListener("click", () => { window.redbean.setUpdate(""); bridge.send("skipUpdate"); });
+if (!bridge.live && new URLSearchParams(location.search).has("update")) window.redbean.setUpdate("9.9.9");	// preview: ?update
 $("#lcdHit").addEventListener("click", () => { if (ask) openFirmware(); });
 $("#lcdHit").addEventListener("keydown", (ev) => { if (ask && (ev.key === " " || ev.key === "Enter")) { ev.preventDefault(); openFirmware(); } });
 

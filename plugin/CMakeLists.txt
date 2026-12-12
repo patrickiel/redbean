@@ -34,6 +34,7 @@ juce_add_plugin(Redbean
 	COPY_PLUGIN_AFTER_BUILD FALSE
 	NEEDS_WEB_BROWSER TRUE
 	NEEDS_WEBVIEW2 TRUE
+	NEEDS_CURL TRUE    # the update check on Linux; loaded only when used, see below
 	VST3_CATEGORIES Fx Distortion)
 
 set(SIM ${CMAKE_CURRENT_SOURCE_DIR}/../sim)
@@ -48,9 +49,15 @@ juce_add_binary_data(RedbeanUi SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../ui/index.h
 target_compile_definitions(Redbean PUBLIC
 	JUCE_WEB_BROWSER=1
 	JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
-	JUCE_USE_CURL=0
+	JUCE_LOAD_CURL_SYMBOLS_LAZILY=1
 	JUCE_VST3_CAN_REPLACE_VST2=0
 	JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+# libcurl is opened when the update check runs: with --as-needed the binaries don't need it to load, and a system
+# without it only has no update check (build.yml checks this)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	target_link_options(Redbean PUBLIC LINKER:--as-needed)
+endif()
 
 target_link_libraries(Redbean PRIVATE RedbeanUi juce::juce_gui_extra juce::juce_audio_utils juce::juce_audio_processors juce::juce_dsp
 	PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)

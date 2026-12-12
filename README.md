@@ -73,6 +73,12 @@ Presets you save on the unit are kept. The plugin writes the unit's flash back t
 
 A project saves the knobs and the *Knobs follow presets* setting. It never contains the firmware.
 
+## Updates
+
+Redbean tells you when a newer version is out: *Update: x.y.z* appears in the top bar. Click it to open the release page in your browser, and download and install it as the first time. Click × to skip that version; you hear about the next one. Nothing is downloaded or installed by itself.
+
+To find out, Redbean asks GitHub for the latest release, at most once a day and only while its window is open. The request contains nothing but the installed version. What it found is kept in `update.json`, next to `flash.bin`. To turn the check off, put `"check": false` in that file, for example `{ "check": false }`. On Linux the check needs libcurl, which nearly every system has; without it there is no check.
+
 ## Limits
 
 - One instance runs two emulated processors in real time, a large share of one CPU core.
@@ -82,7 +88,7 @@ A project saves the knobs and the *Knobs follow presets* setting. It never conta
 
 ## Building
 
-Requirements: CMake ≥ 3.22, a C++20 compiler (GCC 11, Clang 14, Xcode 15 or Visual Studio 2022), on Linux the WebKitGTK 4.1 and GTK 3 development packages, and on Windows the WebView2 SDK (NuGet package `Microsoft.Web.WebView2`).
+Requirements: CMake ≥ 3.22, a C++20 compiler (GCC 11, Clang 14, Xcode 15 or Visual Studio 2022), on Linux the WebKitGTK 4.1, GTK 3 and libcurl development packages, and on Windows the WebView2 SDK (NuGet package `Microsoft.Web.WebView2`).
 
 ```
 git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE third_party/JUCE8

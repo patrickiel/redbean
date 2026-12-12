@@ -787,6 +787,136 @@ private:
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PodProcessor)
 };
 
+// ---------------------------------------------------------------------------------------------- update check
+// Tells the face when a newer release is out; it downloads and installs nothing. At most once a day, and only while a
+// window is open, it asks GitHub's API for the latest release: one GET, with this version in the User-Agent. What it
+// learnt is kept in Redbean/update.json next to flash.bin, with the version the user chose to skip; "check": false
+// there turns it off. On Linux JUCE loads libcurl only when the request is made: without libcurl there is no check.
+class UpdateCheck : private juce::Thread
+{
+public:
+	struct Release { juce::String version, url; };
+
+	UpdateCheck() : Thread("Redbean update check") {}
+
+	~UpdateCheck() override
+	{
+		signalThreadShouldExit();
+		{
+			const juce::SpinLock::ScopedLockType l(m_lock);
+			if (m_stream != nullptr) m_stream->cancel();
+		}
+		stopThread(10000);
+	}
+
+	// each window calls it when it opens; the first one in this process starts the check
+	void start() { if (!m_started.exchange(true)) startThread(juce::Thread::Priority::low); }
+
+	// the newer release once known, else empty; serial() changes whenever it does
+	uint32_t serial() const { return m_serial.load(); }
+	Release newer() const { const juce::SpinLock::ScopedLockType l(m_lock); return m_newer; }
+
+	// the user doesn't want to hear about this version again
+	void skip()
+	{
+		const auto r = newer();
+		if (r.version.isEmpty()) return;
+		auto state = load();
+		state.getDynamicObject()->setProperty("skipped", r.version);
+		store(state);
+		publish({});
+	}
+
+	// x.y.z against x.y.z, as numbers; a missing part counts as 0
+	static int compare(const juce::String& _a, const juce::String& _b)
+	{
+		juce::StringArray a, b;
+		a.addTokens(_a, ".", "");
+		b.addTokens(_b, ".", "");
+		for (int i = 0; i < 3; ++i)
+			if (const int d = a[i].getIntValue() - b[i].getIntValue()) return d;
+		return 0;
+	}
+
+private:
+	static constexpr const char* kApi = "https://api.github.com/repos/patrickiel/redbean/releases/latest";
+	static constexpr const char* kReleases = "https://github.com/patrickiel/redbean/releases/";	// the only pages it opens
+	static constexpr juce::int64 kInterval = 24 * 60 * 60 * 1000;
+
+	static juce::File file() { return firmware::storedImage().getSiblingFile("update.json"); }
+
+	static juce::var load()
+	{
+		auto v = juce::JSON::parse(file());
+		return v.isObject() ? v : juce::var(new juce::DynamicObject());
+	}
+
+	static void store(const juce::var& _state)
+	{
+		file().getParentDirectory().createDirectory();
+		file().replaceWithText(juce::JSON::toString(_state));
+	}
+
+	void publish(Release _r)
+	{
+		{
+			const juce::SpinLock::ScopedLockType l(m_lock);
+			m_newer = std::move(_r);
+		}
+		++m_serial;
+	}
+
+	void run() override
+	{
+		auto state = load();
+		auto* o = state.getDynamicObject();
+		if (!static_cast<bool>(state.getProperty("check", true))) return;
+
+		const auto now = juce::Time::currentTimeMillis();
+		const auto checked = static_cast<juce::int64>(state.getProperty("checked", 0));
+		if (now - checked >= kInterval || now < checked)
+		{
+			juce::WebInputStream s(juce::URL(kApi), false);
+			s.withExtraHeaders("Accept: application/vnd.github+json\r\nUser-Agent: Redbean/" JucePlugin_VersionString)
+				.withConnectionTimeout(8000);
+			{
+				const juce::SpinLock::ScopedLockType l(m_lock);
+				m_stream = &s;
+			}
+			const bool connected = !threadShouldExit() && s.connect(nullptr);
+			const auto text = connected ? s.readEntireStreamAsString() : juce::String();
+			{
+				const juce::SpinLock::ScopedLockType l(m_lock);
+				m_stream = nullptr;
+			}
+			if (threadShouldExit() || !connected) return;	// offline: the next window to open in a new process tries again
+
+			// any answer counts as a check, so that an error (GitHub's rate limit) isn't asked again for a day
+			o->setProperty("checked", now);
+			const auto json = juce::JSON::parse(text);
+			const auto version = json["tag_name"].toString().trimCharactersAtStart("vV");
+			const auto url = json["html_url"].toString();
+			if (s.getStatusCode() == 200 && version.isNotEmpty() && url.startsWith(kReleases))
+			{
+				o->setProperty("latest", version);
+				o->setProperty("url", url);
+			}
+			store(state);
+		}
+
+		const Release latest{state["latest"].toString(), state["url"].toString()};
+		if (compare(latest.version, JucePlugin_VersionString) > 0 && latest.version != state["skipped"].toString()
+			&& latest.url.startsWith(kReleases))
+			publish(latest);
+	}
+
+	mutable juce::SpinLock m_lock;
+	Release m_newer;					// under m_lock
+	juce::WebInputStream* m_stream = nullptr;	// under m_lock: the request under way, to cancel it
+	std::atomic<uint32_t> m_serial{0};
+	std::atomic<bool> m_started{false};
+};
+
 // ---------------------------------------------------------------------------------------------- editor
 class PodEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -806,12 +936,13 @@ public:
 				return std::nullopt;
 			})
 			.withEventListener("redbean", [this](const juce::var& _m) { onUiEvent(_m); }),
-			[this] { m_loaded = true; call("setOption", {juce::var("follow"), juce::var(m_proc.knobsFollow())}); m_sent.fill(-1); m_lcdSerial = 0; m_ledsShown = 0xffffffff; m_mode = Mode::unknown; m_statusShown.clear(); });
+			[this] { m_loaded = true; call("setOption", {juce::var("follow"), juce::var(m_proc.knobsFollow())}); m_sent.fill(-1); m_lcdSerial = 0; m_ledsShown = 0xffffffff; m_mode = Mode::unknown; m_statusShown.clear(); m_updateSerial = ~0u; });
 		addAndMakeVisible(*m_browser);
 		setResizable(true, true);
 		setResizeLimits(g_pageW * 2 / 3, g_pageH * 2 / 3, g_pageW * 3, g_pageH * 3);
 		setSize(g_pageW * 3 / 2, g_pageH * 3 / 2);
 		m_browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
+		m_updates->start();
 		startTimerHz(30);
 	}
 
@@ -947,6 +1078,12 @@ private:
 		const auto id = _m["id"].toString();
 		const int i = indexOf(id);
 		if (type == "option" && id == "follow") { m_proc.setKnobsFollow(static_cast<bool>(_m["on"])); return; }
+		if (type == "openUpdate")
+		{
+			if (const auto r = m_updates->newer(); r.url.isNotEmpty()) juce::URL(r.url).launchInDefaultBrowser();
+			return;
+		}
+		if (type == "skipUpdate") { m_updates->skip(); return; }
 		if (type == "knob" && i >= 0)
 		{
 			auto* p = param(i);
@@ -1033,6 +1170,11 @@ private:
 		const auto status = m_proc.status();
 		if (status != m_statusShown) { m_statusShown = status; call("setStatus", {status}); }
 		if (m_proc.takeFault()) call("note", {"The emulated DSP stopped: " + m_proc.faultText()});
+		if (const auto serial = m_updates->serial(); serial != m_updateSerial)
+		{
+			m_updateSerial = serial;
+			call("setUpdate", {m_updates->newer().version});
+		}
 
 		if (mode == Mode::firmware)
 		{
@@ -1078,6 +1220,8 @@ private:
 	uint32_t m_ledsShown = 0xffffffff;
 	std::array<int, g_numKnobs> m_sent{};
 	std::array<bool, g_numKnobs> m_dragging{};
+	juce::SharedResourcePointer<UpdateCheck> m_updates;	// one for all windows of this process
+	uint32_t m_updateSerial = ~0u;				// the update state the face shows
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PodEditor)
 };
 
