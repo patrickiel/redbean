@@ -71,7 +71,12 @@ jobs:
           cp -R plugin/build/Redbean_artefacts/Release/VST3/Redbean.vst3 out/
           cp -R plugin/build/Redbean_artefacts/Release/Standalone/* out/
           if [ "$RUNNER_OS" = "macOS" ]; then cp -R plugin/build/Redbean_artefacts/Release/AU/Redbean.component out/; fi
-          if [ "$RUNNER_OS" = "Linux" ]; then cp plugin/packaging/linux/install.sh out/; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            cp plugin/packaging/linux/install.sh out/
+            mkdir -p out/icons
+            cp plugin/resources/icon.svg out/icons/redbean.svg
+            cp plugin/resources/icon-256.png out/icons/redbean.png
+          fi
           # a binary must never travel without its licences and the pointer to its source
           cp README.md out/
           JUCE_DIR="$PWD/third_party/JUCE8" plugin/collect-licenses.sh out/licenses
@@ -163,7 +168,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y ./Redbean-Linux.deb
-          for f in /usr/lib/vst3/Redbean.vst3/Contents/x86_64-linux/Redbean.so /usr/bin/redbean /usr/share/doc/redbean/licenses/LICENSE; do
+          for f in /usr/lib/vst3/Redbean.vst3/Contents/x86_64-linux/Redbean.so /usr/bin/redbean /usr/share/doc/redbean/licenses/LICENSE /usr/share/icons/hicolor/scalable/apps/redbean.svg; do
             [ -e "$f" ] || { echo "::error::the package did not install $f"; exit 1; }
           done
 

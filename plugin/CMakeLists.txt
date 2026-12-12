@@ -25,6 +25,7 @@ juce_add_plugin(Redbean
 	PLUGIN_CODE Rdbn
 	PRODUCT_NAME "Redbean"
 	BUNDLE_ID io.github.patrickiel.redbean
+	ICON_BIG ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon.png    # from resources/icon.svg, by tools/build_icon.sh
 	FORMATS VST3 AU Standalone
 	IS_SYNTH FALSE
 	NEEDS_MIDI_INPUT TRUE

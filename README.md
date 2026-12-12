@@ -95,6 +95,8 @@ The results are in `plugin/build/Redbean_artefacts/Release/`: the VST3 and the s
 
 `.github/workflows/build.yml` builds all three systems on every push and checks that the binaries need no more than [What it needs](#what-it-needs) says. It also builds the installers from `plugin/packaging/` (Inno Setup on Windows, `pkgbuild` on macOS, `dpkg-deb` on Linux), installs each one on its runner to check where the files go, and on macOS runs `auval` on the installed Audio Unit. A tag `vX.Y.Z` runs `release.yml`, which builds the same and creates a draft release from the matching section of `CHANGELOG.md`.
 
+The app icon is `plugin/resources/icon.svg`. After changing it, run `tools/build_icon.sh` (it needs Chrome or Chromium) and commit the PNGs and the `.ico` it writes next to it.
+
 After changing the face, rebuild `ui/index.html` from `ui/index.src.html` and `ui/desk.src.html` with `tools/build_ui.py`. Open `ui/index.html?demo` in a browser to preview it with a stand-in for the firmware.
 
 ### Development tools

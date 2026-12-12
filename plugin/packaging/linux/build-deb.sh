@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Debian/Ubuntu package:
 #   plugin/packaging/linux/build-deb.sh <folder with the built files> <version> <out.deb>
-# The folder is what build.yml collects: Redbean.vst3, Redbean, README.md, licenses/.
+# The folder is what build.yml collects: Redbean.vst3, Redbean, README.md, licenses/, icons/.
 # `sudo apt install ./Redbean-…deb` installs it together with what it needs (WebKitGTK and the rest).
 set -euo pipefail
 
@@ -18,6 +18,8 @@ cp -R "$src/Redbean.vst3" "$root/usr/lib/vst3/"
 install -m 755 "$src/Redbean" "$root/usr/bin/redbean"
 cp -R "$src/README.md" "$src/licenses" "$root/usr/share/doc/redbean/"
 cp "$src/licenses/LICENSE" "$root/usr/share/doc/redbean/copyright"
+install -D -m 644 "$src/icons/redbean.svg" "$root/usr/share/icons/hicolor/scalable/apps/redbean.svg"
+install -D -m 644 "$src/icons/redbean.png" "$root/usr/share/icons/hicolor/256x256/apps/redbean.png"
 
 cat > "$root/usr/share/applications/redbean.desktop" <<'EOF'
 [Desktop Entry]
@@ -25,7 +27,8 @@ Type=Application
 Name=Redbean
 Comment=Runs the PODxt's own firmware
 Exec=redbean
-Icon=audio-card
+Icon=redbean
+StartupWMClass=Redbean
 Terminal=false
 Categories=AudioVideo;Audio;
 EOF

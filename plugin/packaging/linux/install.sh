@@ -11,9 +11,10 @@ bin=$HOME/.local/bin
 share=${XDG_DATA_HOME:-$HOME/.local/share}
 docs=$share/redbean
 desktop=$share/applications/redbean.desktop
+icons=$share/icons/hicolor
 
 if [ "${1:-}" = "--uninstall" ]; then
-	rm -rf "$vst3/Redbean.vst3" "$bin/redbean" "$docs" "$desktop"
+	rm -rf "$vst3/Redbean.vst3" "$bin/redbean" "$docs" "$desktop" "$icons/scalable/apps/redbean.svg" "$icons/256x256/apps/redbean.png"
 	echo "Redbean is removed. Your firmware and presets are still in ~/.config/Redbean."
 	exit 0
 fi
@@ -29,6 +30,11 @@ cp -R "$here/Redbean.vst3" "$vst3/"
 cp "$here/Redbean" "$bin/redbean"
 chmod +x "$bin/redbean"
 cp -R "$here/README.md" "$here/licenses" "$docs/"
+mkdir -p "$icons/scalable/apps" "$icons/256x256/apps"
+cp "$here/icons/redbean.svg" "$icons/scalable/apps/"
+cp "$here/icons/redbean.png" "$icons/256x256/apps/"
+# where there is an icon cache already, bring it up to date, so the menu shows the icon at once
+if [ -f "$icons/icon-theme.cache" ]; then gtk-update-icon-cache -q -t "$icons" 2> /dev/null || true; fi
 
 cat > "$desktop" <<EOF
 [Desktop Entry]
@@ -36,7 +42,8 @@ Type=Application
 Name=Redbean
 Comment=Runs the PODxt's own firmware
 Exec=$bin/redbean
-Icon=audio-card
+Icon=redbean
+StartupWMClass=Redbean
 Terminal=false
 Categories=AudioVideo;Audio;
 EOF

@@ -37,6 +37,8 @@ OutputBaseFilename=Redbean-Windows-Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; the paths are relative to this file
+SetupIconFile=..\..\resources\icon.ico
 UninstallDisplayIcon={app}\Redbean.exe
 UninstallDisplayName=Redbean {#Version}
 ; a host that has the plugin loaded is asked to close, so that the plugin can be replaced
