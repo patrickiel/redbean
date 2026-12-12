@@ -3,6 +3,14 @@
 What changed for people who use Redbean, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
+## 0.0.2 (2026-12-12)
+
+- Installers: a setup program for Windows, an installer package for macOS and a `.deb` for Debian and Ubuntu put the plugin where your DAW finds it and the app in your menu. The zips are still there, to copy by hand or run in place; on other Linux systems, `install.sh` from the zip installs it for you.
+- On macOS you now allow the installer once, in System Settings (Privacy & Security, Open Anyway), and that's all. The Terminal command is only needed for the zip.
+- On Windows, the installer adds Microsoft Edge WebView2, which draws Redbean's window, where it is missing.
+- Redbean tells you when a newer version is out: *Update* in the top bar opens its release page, × skips that version. Nothing is downloaded or installed by itself. It asks GitHub at most once a day, only while a Redbean window is open; the README says how to turn it off.
+- Redbean has its own icon.
+
 ## 0.0.1 (2026-12-11)
 
 - First release, a proof of concept. Redbean runs the PODxt's own firmware, version 3.01, so the sound is the unit's. It comes as a VST3 plugin for Windows, macOS and Linux, an Audio Unit on macOS, and a standalone app.
