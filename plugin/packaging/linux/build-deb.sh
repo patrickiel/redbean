@@ -34,7 +34,7 @@ Categories=AudioVideo;Audio;
 EOF
 
 # what the binaries link (objdump) and what JUCE loads by name when a window opens: X11 and the WebView; libcurl only for the update check,
-# which is skipped without it
+# which is skipped without it; JACK only for the standalone app, which lists no JACK devices without it
 size=$(du -sk --exclude=DEBIAN "$root" | cut -f1)
 cat > "$root/DEBIAN/control" <<EOF
 Package: redbean
@@ -44,6 +44,7 @@ Maintainer: patrickiel <patrickiel@users.noreply.github.com>
 Installed-Size: $size
 Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, libasound2 | libasound2t64, libfreetype6, libfontconfig1, libx11-6, libxext6, libxcursor1, libxinerama1, libxrandr2, libwebkit2gtk-4.1-0, libgtk-3-0 | libgtk-3-0t64
 Recommends: libcurl4 | libcurl4t64 | libcurl3-gnutls
+Suggests: pipewire-jack | libjack-jackd2-0 | libjack0
 Section: sound
 Priority: optional
 Homepage: https://github.com/patrickiel/redbean

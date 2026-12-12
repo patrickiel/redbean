@@ -16,6 +16,7 @@ update file you provide; that file stays under Line 6's licence terms.
 | JUCE framework, with the change in `plugin/patches/` | 8.0.15 | AGPL-3.0 | https://github.com/juce-framework/JUCE |
 | MAME ADSP-2106x (SHARC) interpreter and disassembler, with changes (`sim/sharc/`) | as of 2026 | BSD-3-Clause, © Ville Linde (`sim/sharc/LICENSE-MAME.txt`) | https://github.com/mamedev/mame |
 | VST 3 SDK (bundled with JUCE) | as bundled | MIT, © Steinberg Media Technologies GmbH | https://github.com/steinbergmedia/vst3sdk |
+| ASIO SDK header `iasiodrv.h` (bundled with JUCE; ASIO is used on Windows only) | as bundled | GPL-3.0 (the GPL option of its dual licence), © Steinberg Media Technologies GmbH | https://github.com/steinbergmedia/asiosdk |
 | Audio Unit SDK (bundled with JUCE; macOS builds only) | as bundled | Apache-2.0, © Apple Inc. | https://github.com/apple/AudioUnitSDK |
 | HarfBuzz (bundled with JUCE) | as bundled | Old MIT | https://github.com/harfbuzz/harfbuzz |
 | SheenBidi (bundled with JUCE) | as bundled | Apache-2.0 | https://github.com/Tehreer/SheenBidi |
@@ -42,4 +43,4 @@ Line 6, POD and PODxt are trademarks of Yamaha Guitar Group, Inc. Redbean is an 
 affiliated with, endorsed or sponsored by Line 6 or Yamaha Guitar Group; their names are used only to say which
 hardware's firmware it runs.
 
-VST is a registered trademark of Steinberg Media Technologies GmbH.
+VST and ASIO are registered trademarks of Steinberg Media Technologies GmbH.

@@ -69,6 +69,8 @@ Use this file as it is: don't unpack or rename it. Use firmware 3.01 only; older
    - MIDI from the host goes to the unit's MIDI in: program changes and controllers work as described in the PODxt manual.
    - The guitar input is mono: a stereo input is summed. The output is stereo.
 
+**The standalone app** picks its audio interface, input, output, sample rate and buffer size under *Options → Audio/MIDI Settings*, at the top left of its window. On Windows the device types are Windows Audio, DirectSound and ASIO; choose ASIO for your interface's own driver and the lowest latency. ASIO lists only the drivers installed on the system, such as your interface maker's or ASIO4ALL. On macOS, Core Audio already has low latency. On Linux the types are ALSA and JACK; choose JACK for low latency. On a system with PipeWire (Ubuntu 22.10 and later, Fedora 34 and later) JACK works once its JACK layer is installed, `pipewire-jack` on Debian and Ubuntu. ALSA works without it, but takes the interface for itself.
+
 Presets you save on the unit are kept. The plugin writes the unit's flash back to `flash.bin` a moment after the firmware has finished writing, so they are there in every project and every new instance.
 
 A project saves the knobs and the *Knobs follow presets* setting. It never contains the firmware.
@@ -88,7 +90,7 @@ To find out, Redbean asks GitHub for the latest release, at most once a day and 
 
 ## Building
 
-Requirements: CMake ≥ 3.22, a C++20 compiler (GCC 11, Clang 14, Xcode 15 or Visual Studio 2022), on Linux the WebKitGTK 4.1, GTK 3 and libcurl development packages, and on Windows the WebView2 SDK (NuGet package `Microsoft.Web.WebView2`).
+Requirements: CMake ≥ 3.22, a C++20 compiler (GCC 11, Clang 14, Xcode 15 or Visual Studio 2022), on Linux the WebKitGTK 4.1, GTK 3, libcurl and JACK development packages (`libjack-jackd2-dev`), and on Windows the WebView2 SDK (NuGet package `Microsoft.Web.WebView2`).
 
 ```
 git clone --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE third_party/JUCE8

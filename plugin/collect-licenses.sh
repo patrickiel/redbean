@@ -20,6 +20,7 @@ put THIRD-PARTY-NOTICES.md "$root/THIRD-PARTY-NOTICES.md"
 put MAME-SHARC-LICENSE.txt "$root/sim/sharc/LICENSE-MAME.txt"
 
 put JUCE-LICENSE.md "$juce/LICENSE.md"
+put ASIO-SDK-LICENSE.txt "$mods/juce_audio_devices/native/asio/LICENSE.txt"
 put VST3-SDK-LICENSE.txt "$mods/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt"
 put HarfBuzz-COPYING.txt "$mods/juce_graphics/fonts/harfbuzz/COPYING"
 put SheenBidi-LICENSE.txt "$mods/juce_graphics/unicode/sheenbidi/LICENSE"

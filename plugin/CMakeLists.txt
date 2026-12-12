@@ -50,6 +50,7 @@ target_compile_definitions(Redbean PUBLIC
 	JUCE_WEB_BROWSER=1
 	JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
 	JUCE_LOAD_CURL_SYMBOLS_LAZILY=1
+	JUCE_ASIO=1    # ASIO drivers in the standalone app on Windows, with the ASIO header JUCE bundles (GPLv3 option)
 	JUCE_VST3_CAN_REPLACE_VST2=0
 	JUCE_DISPLAY_SPLASH_SCREEN=0)
 
@@ -57,6 +58,9 @@ target_compile_definitions(Redbean PUBLIC
 # without it only has no update check (build.yml checks this)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	target_link_options(Redbean PUBLIC LINKER:--as-needed)
+	# JACK in the standalone app, for low latency (PipeWire provides it too). JUCE opens libjack.so.0 when the app
+	# lists its devices: the build needs only the headers, and a system without JACK only has no JACK devices
+	target_compile_definitions(Redbean PUBLIC JUCE_JACK=1)
 endif()
 
 target_link_libraries(Redbean PRIVATE RedbeanUi juce::juce_gui_extra juce::juce_audio_utils juce::juce_audio_processors juce::juce_dsp
