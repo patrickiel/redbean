@@ -149,8 +149,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $p = Start-Process -Wait -PassThru .\Redbean-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
-          if ($p.ExitCode) { exit $p.ExitCode }
+          $p = Start-Process -Wait -PassThru .\Redbean-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$PWD\setup.log"
+          if ($p.ExitCode) { Get-Content setup.log; exit $p.ExitCode }
+          # the runner has WebView2, so setup must have found it and installed nothing (the code in redbean.iss)
+          $wv = Select-String -Path setup.log -Pattern 'WebView2'
+          Write-Output $wv
+          if (-not ($wv -match 'WebView2 is installed')) { Write-Output "::error::setup did not find the runner's WebView2"; exit 1 }
           foreach ($f in "$env:CommonProgramFiles\VST3\Redbean.vst3\Contents\x86_64-win\Redbean.vst3", "$env:ProgramFiles\Redbean\Redbean.exe", "$env:ProgramFiles\Redbean\licenses\LICENSE") {
             if (-not (Test-Path $f)) { Write-Output "::error::the installer did not install $f"; exit 1 }
           }

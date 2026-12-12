@@ -15,7 +15,7 @@ You supply the firmware: the PODxt update file as Line 6 distributes it (see [Ge
 - **Linux** on x86-64 with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36 or anything newer.
 - A host that loads VST3 plugins or, on macOS, Audio Units (Logic, GarageBand), or the standalone app.
 
-The unit's face is drawn by the system's web view: WebView2 on Windows (part of Windows 11, and on nearly every Windows 10), WebKitGTK on Linux (`libwebkit2gtk-4.1`).
+The unit's face is drawn by the system's web view: WebView2 on Windows (part of Windows 11, and on nearly every Windows 10; the installer downloads and installs it from Microsoft where it is missing), WebKitGTK on Linux (`libwebkit2gtk-4.1`).
 
 Builds for all three systems come from the repository's GitHub Actions; you can also build it yourself (see [Building](#building)).
 
