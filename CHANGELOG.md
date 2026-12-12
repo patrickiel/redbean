@@ -3,6 +3,12 @@
 What changed for people who use Redbean, newest first. Each release has one section, `## <version> (<date>)`;
 its text becomes the release notes.
 
+## 0.1.0 (2026-12-12)
+
+- The standalone app on Windows can now use ASIO: choose it under *Options → Audio/MIDI Settings* for your audio interface's own driver and the lowest latency. It lists the ASIO drivers installed on your system, such as your interface maker's or ASIO4ALL.
+- The standalone app on Linux can now use JACK for low latency. On systems with PipeWire, install its JACK layer (`pipewire-jack` on Debian and Ubuntu) and choose JACK in the audio settings.
+- The plugin in your DAW is unchanged: there your DAW's audio settings decide the latency.
+
 ## 0.0.2 (2026-12-12)
 
 - Installers: a setup program for Windows, an installer package for macOS and a `.deb` for Debian and Ubuntu put the plugin where your DAW finds it and the app in your menu. The zips are still there, to copy by hand or run in place; on other Linux systems, `install.sh` from the zip installs it for you.

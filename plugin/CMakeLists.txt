@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Oldest macOS the binaries run on")
-project(RedbeanPlugin VERSION 0.0.2 LANGUAGES C CXX)
+project(RedbeanPlugin VERSION 0.1.0 LANGUAGES C CXX)
 
 # Redbean: runs the firmware of a Line 6 PODxt (proof of concept). The face (ui/index.html in a WebView) and the unit's firmware, run by the emulation in sim/
 # (8051 host + SHARC DSP; the SHARC core is MAME's, BSD-3-Clause). JUCE 8 with the Linux WebView patch in plugin/patches/.
