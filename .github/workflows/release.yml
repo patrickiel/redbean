@@ -56,7 +56,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           cd dist
-          for f in Redbean-*.zip; do mv "$f" "Redbean-$version-${f#Redbean-}"; done
+          for f in Redbean-*; do mv "$f" "Redbean-$version-${f#Redbean-}"; done
           cd ..
           plugin/release-notes.sh "$version" > notes.md
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Redbean $version" --notes-file notes.md dist/*.zip
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Redbean $version" --notes-file notes.md dist/*

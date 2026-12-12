@@ -71,6 +71,7 @@ jobs:
           cp -R plugin/build/Redbean_artefacts/Release/VST3/Redbean.vst3 out/
           cp -R plugin/build/Redbean_artefacts/Release/Standalone/* out/
           if [ "$RUNNER_OS" = "macOS" ]; then cp -R plugin/build/Redbean_artefacts/Release/AU/Redbean.component out/; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then cp plugin/packaging/linux/install.sh out/; fi
           # a binary must never travel without its licences and the pointer to its source
           cp README.md out/
           JUCE_DIR="$PWD/third_party/JUCE8" plugin/collect-licenses.sh out/licenses
@@ -121,15 +122,58 @@ jobs:
             done
           fi
 
+      - name: Version
+        shell: bash
+        run: echo "VERSION=$(sed -n 's/^project(RedbeanPlugin VERSION \([0-9.]*\) .*/\1/p' plugin/CMakeLists.txt)" >> "$GITHUB_ENV"
+
+      # One installer per platform, none of them signed (see plugin/packaging/)
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Q "/DVersion=$env:VERSION" "/DSrc=$PWD\out" "/O$PWD" plugin\packaging\windows\redbean.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Installer (macOS)
+        if: runner.os == 'macOS'
+        run: plugin/packaging/macos/build-pkg.sh out "$VERSION" Redbean-macOS.pkg
+
+      - name: Installer (Linux)
+        if: runner.os == 'Linux'
+        run: plugin/packaging/linux/build-deb.sh out "$VERSION" Redbean-Linux.deb
+
+      # Install it on the runner, as a user would, and check that everything lands where the README says
+      - name: Try the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -Wait -PassThru .\Redbean-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
+          if ($p.ExitCode) { exit $p.ExitCode }
+          foreach ($f in "$env:CommonProgramFiles\VST3\Redbean.vst3\Contents\x86_64-win\Redbean.vst3", "$env:ProgramFiles\Redbean\Redbean.exe", "$env:ProgramFiles\Redbean\licenses\LICENSE") {
+            if (-not (Test-Path $f)) { Write-Output "::error::the installer did not install $f"; exit 1 }
+          }
+
+      - name: Try the installer (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./Redbean-Linux.deb
+          for f in /usr/lib/vst3/Redbean.vst3/Contents/x86_64-linux/Redbean.so /usr/bin/redbean /usr/share/doc/redbean/licenses/LICENSE; do
+            [ -e "$f" ] || { echo "::error::the package did not install $f"; exit 1; }
+          done
+
       # What Logic and GarageBand do before they offer an Audio Unit: one that fails here does not show up there.
       # The plugin takes MIDI in, so JUCE makes it a music effect (aumf). The codes are PLUGIN_CODE and
-      # PLUGIN_MANUFACTURER_CODE in plugin/CMakeLists.txt
-      - name: Validate the Audio Unit
+      # PLUGIN_MANUFACTURER_CODE in plugin/CMakeLists.txt. The Audio Unit is the one the installer put in place.
+      - name: Try the installer and validate the Audio Unit (macOS)
         if: runner.os == 'macOS'
         timeout-minutes: 10
         run: |
-          mkdir -p ~/Library/Audio/Plug-Ins/Components
-          cp -R out/Redbean.component ~/Library/Audio/Plug-Ins/Components/
+          sudo installer -pkg Redbean-macOS.pkg -target /
+          for f in /Library/Audio/Plug-Ins/VST3/Redbean.vst3 /Library/Audio/Plug-Ins/Components/Redbean.component /Applications/Redbean.app "/Library/Application Support/Redbean/licenses/LICENSE"; do
+            [ -e "$f" ] || { echo "::error::the installer did not install $f"; exit 1; }
+          done
           killall -9 AudioComponentRegistrar 2>/dev/null || true    # so that the new component is seen
           auval -v aumf Rdbn Fw4x
 
@@ -138,7 +182,8 @@ jobs:
           name: Redbean-${{ matrix.name }}
           path: out
 
-      # One archive per platform, for releases. An artifact drops the executable bits; a zip made here keeps them.
+      # One archive per platform, for releases, next to the installer: everything to copy by hand, or to run the app
+      # straight from the folder. An artifact drops the executable bits; a zip made here keeps them.
       - name: Package
         shell: bash
         run: |
@@ -152,5 +197,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.name }}
-          path: Redbean-${{ matrix.name }}.zip
+          # the zip and the installer: Redbean-Windows-Setup.exe, Redbean-macOS.pkg, Redbean-Linux.deb
+          path: Redbean-${{ matrix.name }}*
+          if-no-files-found: error
           compression-level: 0

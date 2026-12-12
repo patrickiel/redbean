@@ -18,6 +18,8 @@ cat <<'NOTES'
 
 ---
 
+**Which file:** the installer for your system, `Windows-Setup.exe`, `macOS.pkg` or `Linux.deb` (Debian, Ubuntu: `sudo apt install ./Redbean-*-Linux.deb`). They aren't signed with a paid certificate, so Windows and macOS ask once before running them: on Windows click *More info*, then *Run anyway*; on macOS open *System Settings → Privacy & Security* and click *Open Anyway*. The zips hold the same files to copy by hand or run in place; on other Linux distributions, run `./install.sh` from the zip.
+
 **Before you start:** Redbean contains no firmware. You add the PODxt update file yourself; the README in the download explains how.
 
 Free software under the GNU AGPL, version 3, with no warranty. The licences of all parts are in the `licenses` folder of each download.

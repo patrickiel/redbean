@@ -31,22 +31,29 @@ Use this file as it is: don't unpack or rename it. Use firmware 3.01 only; older
 
 ## Using it
 
-1. **Install.** Copy `Redbean.vst3` to your VST3 folder:
-   - Linux: `~/.vst3`
-   - Windows: `C:\Program Files\Common Files\VST3`
-   - macOS: `~/Library/Audio/Plug-Ins/VST3`
+1. **Install.** Download the installer for your system from the [latest release](https://github.com/patrickiel/redbean/releases/latest). It installs the plugin where every host looks for it, and the standalone app:
 
-   For Logic, GarageBand and other hosts that load Audio Units, copy `Redbean.component` to `~/Library/Audio/Plug-Ins/Components` instead. They find it the next time they start.
+   | System | Installer | Installs |
+   |---|---|---|
+   | Windows | `Redbean-…-Windows-Setup.exe` | VST3 to `C:\Program Files\Common Files\VST3`, the app to the Start menu |
+   | macOS | `Redbean-…-macOS.pkg` | VST3 and Audio Unit to `/Library/Audio/Plug-Ins`, the app to Applications |
+   | Debian, Ubuntu | `Redbean-…-Linux.deb` | VST3 to `/usr/lib/vst3`, the app to the applications menu (`redbean`) |
 
-   Or run the standalone `Redbean` app.
+   Redbean isn't signed with a paid certificate, so the system asks once before it runs the installer:
+   - **Windows:** SmartScreen says *Windows protected your PC*. Click *More info*, then *Run anyway*.
+   - **macOS:** macOS says it can't verify the installer. Click *Done*, open *System Settings → Privacy & Security*, scroll down and click *Open Anyway* next to the Redbean message. What the installer puts in place then runs without further questions.
+   - **Debian, Ubuntu:** install the package from the Terminal, which also installs what it needs: `sudo apt install ./Redbean-*-Linux.deb`.
 
-   macOS blocks downloads that are not signed with a paid Apple developer certificate, and Redbean is not. Allow it once in the Terminal, after copying it:
+   Your host finds the plugin the next time it starts or scans for plugins.
 
-   ```
-   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Redbean.vst3
-   ```
+   **Without an installer.** Each release also has a zip per system with everything in it. The standalone app runs straight from the unpacked folder, or copy the plugin yourself:
+   - Windows: `Redbean.vst3` to `C:\Program Files\Common Files\VST3`.
+   - macOS: `Redbean.vst3` to `~/Library/Audio/Plug-Ins/VST3`, `Redbean.component` (for Logic and GarageBand) to `~/Library/Audio/Plug-Ins/Components`. macOS blocks what was unpacked from a download; allow it once in the Terminal, for each of them and for `Redbean.app`:
 
-   For the Audio Unit and the app, the same with the path to `Redbean.component` or `Redbean.app`.
+     ```
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Redbean.vst3
+     ```
+   - Linux, any distribution: run `./install.sh` in the unpacked folder. It installs for your user alone, without root: the VST3 to `~/.vst3`, the app to `~/.local/bin/redbean` with a menu entry. `./install.sh --uninstall` removes it again. The plugin needs WebKitGTK 4.1 (`libwebkit2gtk-4.1`); the script says so when it's missing.
 2. **Add your firmware.** Click the unit's display, or drop the file on the plugin's window.
    - It takes `PODxt_3_01.xtf`, the update file you download from Line 6 (see [Getting the firmware](#getting-the-firmware)), or the 1 MB flash image unpacked from it.
    - You only do this once. The plugin unpacks the flash image and keeps it in its app data folder, where every instance finds it again:
@@ -86,7 +93,7 @@ cmake --build plugin/build --target Redbean_All -j8
 
 The results are in `plugin/build/Redbean_artefacts/Release/`: the VST3 and the standalone app, and on macOS the Audio Unit as well. On macOS, add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` to the first `cmake` for one binary that runs on Apple Silicon and Intel.
 
-`.github/workflows/build.yml` builds all three systems on every push and checks that the binaries need no more than [What it needs](#what-it-needs) says; on macOS it also runs `auval` on the Audio Unit. A tag `vX.Y.Z` runs `release.yml`, which builds the same and creates a draft release from the matching section of `CHANGELOG.md`.
+`.github/workflows/build.yml` builds all three systems on every push and checks that the binaries need no more than [What it needs](#what-it-needs) says. It also builds the installers from `plugin/packaging/` (Inno Setup on Windows, `pkgbuild` on macOS, `dpkg-deb` on Linux), installs each one on its runner to check where the files go, and on macOS runs `auval` on the installed Audio Unit. A tag `vX.Y.Z` runs `release.yml`, which builds the same and creates a draft release from the matching section of `CHANGELOG.md`.
 
 After changing the face, rebuild `ui/index.html` from `ui/index.src.html` and `ui/desk.src.html` with `tools/build_ui.py`. Open `ui/index.html?demo` in a browser to preview it with a stand-in for the firmware.
 
